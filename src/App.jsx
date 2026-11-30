@@ -2,13 +2,18 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Ico from './icons.jsx'
 import { Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
 import { seed } from './seed.js'
-import { pull, push, getToken, setToken, clearToken } from './sync.js'
+import { pull, push, getToken, setToken, clearToken, putReceipt, getReceipt } from './sync.js'
+import { shrink, ocr } from './receipt.js'
 import { hashPw, randHex, fmt, uid, hm, evalExpr, press, periodRange, shiftAnchor, periodLabel, toCSV, startOfDay, CURRENCIES, SYM, pad } from './util.js'
 
 const CACHE = 'mc-cache', SESS = 'mc-sess'
 const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE)) } catch { return null } }
 const sessOf = (a) => (a?.hash ? 'ok-' + a.hash.slice(0, 24) : '')
-const migrate = (d) => { const b = seed(); return { ...b, ...d, accounts: (d.accounts || b.accounts).map((a) => ({ ...a, archived: !!a.archived })), rates: { ...b.rates, ...(d.rates || {}), MDL: 1 }, theme: d.theme || b.theme } }
+const isTr = (s, t) => /^транзит/i.test(s.categories.find((x) => x.id === t.categoryId)?.name || '')
+const NEED = /^(продукты|дом|usm|транспорт|связь|аптека|здоровье|бензин|машина|кредит|налог|переводы|коммунал)/i
+const bucketOf = (s, c) => (s.buckets || {})[c.id] || (NEED.test(c.name) ? 'need' : 'want')
+const withTransit = (d) => { const cs = [...(d.categories || [])]; for (const type of ['expense', 'income']) if (!cs.some((c) => c.name === 'Транзит' && c.type === type)) cs.push({ id: 'tr-' + type, name: 'Транзит', icon: '🔁', color: '#9e9e9e', type }); return cs }
+const migrate = (d) => { const b = seed(); return { ...b, ...d, categories: withTransit(d), accounts: (d.accounts || b.accounts).map((a) => ({ ...a, archived: !!a.archived })), rates: { ...b.rates, ...(d.rates || {}), MDL: 1 }, theme: d.theme || b.theme } }
 
 function applyRecurring(s) {
   const now = new Date(); const cur = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`
@@ -70,6 +75,8 @@ function Main({ s, setS, sync, onLogout, onDisconnect }) {
       {route === 'loans' && <Loans ctx={ctx} />}
       {route === 'recurring' && <Recurring ctx={ctx} />}
       {route === 'settings' && <Settings ctx={ctx} />}
+      {route === 'week' && <Week ctx={ctx} />}
+      {route === 'rule' && <Rule ctx={ctx} />}
       </div>
       {main && (
         <nav className="tabs">
@@ -118,6 +125,7 @@ function Entry({ ctx, type }) {
   const [sheet, setSheet] = useState(null) // 'all' | 'search'
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
+  const [rcp, setRcp] = useState(null), [scan, setScan] = useState('')
   const inp = useRef(null), pull = useRef(null)
   const bal = useMemo(() => balances(s), [s])
   const total = evalExpr(expr)
@@ -129,8 +137,10 @@ function Entry({ ctx, type }) {
   }, [s.transactions, s.categories, type])
   const save = (catId) => {
     if (!total || !accSel) return
-    up((p) => ({ transactions: [...p.transactions, { id: uid(), type, accountId: accSel.id, categoryId: catId, amount: total, ts: Date.now(), note: '' }] }))
-    setExpr(''); setSheet(null); setQ('')
+    const id = uid()
+    up((p) => ({ transactions: [...p.transactions, { id, type, accountId: accSel.id, categoryId: catId, amount: total, ts: Date.now(), note: '', ...(rcp ? { receipt: true } : {}) }] }))
+    if (rcp) putReceipt(getToken(), id, rcp).catch(() => alert('Чек не загрузился, операция сохранена. Прикрепите чек позже в «Изменить».'))
+    setExpr(''); setSheet(null); setQ(''); setRcp(null)
   }
   const addCat = () => setModal({
     title: 'Новая категория',
@@ -167,6 +177,18 @@ function Entry({ ctx, type }) {
       </>
     )
   }
+  const pick = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return
+    setScan('Читаю чек…')
+    try {
+      const img = await shrink(f); setRcp(img)
+      try { const r = await ocr(img); if (r.total) { setExpr(String(r.total)); setScan(`Чек: найдена сумма ${r.total}. Проверьте и выберите категорию.`) } else setScan('Чек прикреплён, сумму не нашёл: введите вручную.') }
+      catch { setScan('Чек прикреплён. Распознать сумму не вышло (нужен интернет): введите вручную.') }
+    } catch { setScan('Не удалось открыть фото') }
+  }
+  const hour = new Date().getHours(), remH = s.remindHour ?? 20
+  const noToday = !s.transactions.some((t) => t.type !== 'transfer' && !/^Автоплатёж/.test(t.note || '') && t.ts >= today)
+  const isMon = new Date().getDay() === 1
   const word = type === 'expense' ? 'Потрачено' : 'Получено'
   const tiles = total ? freq.slice(0, 6) : []
   const found = freq.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()))
@@ -180,6 +202,10 @@ function Entry({ ctx, type }) {
           <input ref={inp} value={expr} onChange={onInput} placeholder="Введите сумму" inputMode="decimal" enterKeyHint="done" />
           {expr && <button onClick={() => setExpr('')} aria-label="Очистить">✕</button>}
         </div>
+        <div className="scanrow"><label className="scanbtn">📷 Чек<input type="file" accept="image/*" capture="environment" onChange={pick} hidden /></label>{rcp && <span className="rdy">✓ фото прикреплено <button className="lnk" onClick={() => { setRcp(null); setScan('') }}>✕</button></span>}</div>
+        {scan && <div className="amtsum">{scan}</div>}
+        {remH > 0 && hour >= remH && noToday && !expr && <button className="remind" onClick={() => inp.current?.focus()}>🔔 Сегодня ещё нет записей. Внесите траты и доходы</button>}
+        {isMon && !expr && <button className="remind wk" onClick={() => ctx.setRoute('week')}>📊 Недельный отчёт готов</button>}
         {/[+\-−×÷]/.test(expr) && total > 0 && <div className="amtsum">= {fmt(total, accSel?.currency)}</div>}
         <div className="tiles">
           {act.map((a) => (
@@ -223,6 +249,8 @@ function Edit({ ctx }) {
   const d0 = t ? new Date(t.ts) : new Date()
   const [v, setV] = useState(() => t ? { acc: t.accountId, from: t.fromAccountId, to: t.toAccountId, cat: t.categoryId, amount: String(t.amount), toAmount: String(t.toAmount ?? ''), date: `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`, time: `${pad(d0.getHours())}:${pad(d0.getMinutes())}`, note: t.note || '' } : {})
   useEffect(() => { if (!t) setRoute(back) }, [t])
+  const [rimg, setRimg] = useState(null), [rmsg, setRmsg] = useState('')
+  useEffect(() => { if (t?.receipt) getReceipt(getToken(), t.id).then(setRimg).catch(() => setRmsg('Не удалось загрузить фото')) }, [t?.id, t?.receipt])
   if (!t) return null
   const isX = t.type === 'transfer'
   const set = (k) => (e) => setV({ ...v, [k]: e.target.value })
@@ -236,6 +264,15 @@ function Edit({ ctx }) {
       ? { ...x, fromAccountId: v.from, toAccountId: v.to, amount, toAmount: +v.toAmount > 0 ? +v.toAmount : amount, ts, note: v.note }
       : { ...x, accountId: v.acc, categoryId: v.cat, amount, ts, note: v.note }) }))
     setRoute(back)
+  }
+  const attach = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return
+    setRmsg('Загружаю…')
+    try {
+      const img = await shrink(f); await putReceipt(getToken(), t.id, img); setRimg(img)
+      up((p) => ({ transactions: p.transactions.map((x) => x.id === t.id ? { ...x, receipt: true } : x) })); setRmsg('Чек сохранён. Читаю сумму…')
+      try { const r = await ocr(img); setRmsg(r.total ? `Сумма на чеке: ${r.total}` : 'Сумму на чеке не нашёл'); if (r.total && +v.amount !== r.total && confirm(`На чеке ${r.total}. Подставить в сумму?`)) setV((x) => ({ ...x, amount: String(r.total) })) } catch { setRmsg('Чек сохранён. Распознать сумму не вышло') }
+    } catch { setRmsg('Не удалось сохранить чек (нужен интернет)') }
   }
   const del = () => confirm('Удалить операцию?') && (up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) })), setRoute(back))
   return (
@@ -256,6 +293,7 @@ function Edit({ ctx }) {
           <label className="frow">Время<input type="time" value={v.time} onChange={set('time')} /></label>
           <label className="frow">Заметка<input value={v.note} onChange={set('note')} /></label>
         </div>
+        {!isX && <div className="grp rcpt"><label className="scanbtn wide">📷 {t.receipt ? 'Заменить чек' : 'Прикрепить чек'}<input type="file" accept="image/*" capture="environment" onChange={attach} hidden /></label>{rmsg && <small>{rmsg}</small>}{rimg && <a href={rimg} target="_blank" rel="noreferrer"><img src={rimg} alt="Чек" /></a>}</div>}
         <div className="grp"><button className="delbtn" onClick={del}>Удалить {isX ? 'перевод' : t.type === 'income' ? 'доход' : 'расход'}…</button></div>
       </div>
     </>
@@ -317,15 +355,16 @@ function Report({ ctx }) {
   const [type, setType] = useState('expense')
   const [accF, setAccF] = useState('all')
   const [view, setView] = useState('donut')
+  const [openCat, setOpenCat] = useState(null)
   const [bu, setBu] = useState('month')
   const [from, to] = periodRange(kind, anchor)
   const accs = accF === 'all' ? s.accounts.filter((a) => !a.archived) : s.accounts.filter((a) => a.id === accF)
   const accMap = Object.fromEntries(s.accounts.map((a) => [a.id, a]))
-  const inP = s.transactions.filter((t) => t.ts >= from && t.ts < to && t.type === type && accs.some((a) => a.id === t.accountId))
+  const inP = s.transactions.filter((t) => t.ts >= from && t.ts < to && t.type === type && accs.some((a) => a.id === t.accountId) && !isTr(s, t))
   const by = {}; inP.forEach((t) => { by[t.categoryId] = (by[t.categoryId] || 0) + toBase(s, t.amount, accMap[t.accountId]?.currency) })
   const data = Object.entries(by).map(([id, v]) => { const c = s.categories.find((x) => x.id === id) || {}; return { id, v, name: c.name, icon: c.icon, color: c.color } }).sort((a, b) => b.v - a.v)
   const total = data.reduce((a, d) => a + d.v, 0)
-  const sumIn = (f, t) => s.transactions.filter((x) => x.ts >= f && x.ts < t && x.type === type && accs.some((a) => a.id === x.accountId)).reduce((q, x) => q + toBase(s, x.amount, accMap[x.accountId]?.currency), 0)
+  const sumIn = (f, t) => s.transactions.filter((x) => x.ts >= f && x.ts < t && x.type === type && accs.some((a) => a.id === x.accountId) && !isTr(s, x)).reduce((q, x) => q + toBase(s, x.amount, accMap[x.accountId]?.currency), 0)
   const MS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
   const barItems = bu === 'month'
     ? Array.from({ length: 9 }, (_, i) => { const d = new Date(anchor.getFullYear(), anchor.getMonth() - 8 + i, 1); const [f, t] = periodRange('month', d); return { key: f.getTime(), date: d, label: MS[d.getMonth()], v: sumIn(f, t) } })
@@ -338,7 +377,15 @@ function Report({ ctx }) {
     onSubmit: (v) => up((p) => { const b = { ...p.budgets }; +v.v > 0 ? (b[c.id] = +v.v) : delete b[c.id]; return { budgets: b } }),
   })
   const [mf, mt] = periodRange('month', anchor)
-  const spentM = (cid) => s.transactions.filter((t) => t.type === 'expense' && t.categoryId === cid && t.ts >= mf && t.ts < mt).reduce((a, t) => a + toBase(s, t.amount, accMap[t.accountId]?.currency), 0)
+  const spentM = (cid) => s.transactions.filter((t) => t.type === 'expense' && !isTr(s, t) && t.categoryId === cid && t.ts >= mf && t.ts < mt).reduce((a, t) => a + toBase(s, t.amount, accMap[t.accountId]?.currency), 0)
+  const suggest = () => {
+    const f = Date.now() - 90 * 864e5, sums = {}
+    s.transactions.forEach((t) => { if (t.type === 'expense' && t.ts >= f && !isTr(s, t)) sums[t.categoryId] = (sums[t.categoryId] || 0) + toBase(s, t.amount, accMap[t.accountId]?.currency) })
+    const b = { ...s.budgets }; let n = 0
+    Object.entries(sums).forEach(([id, v]) => { const lim = Math.round((v / 3) * 0.9 / 10) * 10; if (lim >= 50 && !b[id]) { b[id] = lim; n++ } })
+    if (!n) return alert('Нечего предлагать: лимиты уже заданы или мало данных')
+    if (confirm(`Задать лимиты для ${n} категорий (средние за 3 месяца −10%)? Уже заданные не изменятся.`)) up({ budgets: b })
+  }
   return (
     <>
       <Header title="Отчёт" back="expense" backLabel="Назад" ctx={ctx} />
@@ -365,7 +412,7 @@ function Report({ ctx }) {
               ? <Donut data={data} center={new Date(anchor).toLocaleDateString('ru-RU', { month: 'long' })} onPrev={() => setAnchor((a) => shiftAnchor('month', a, -1))} onNext={() => setAnchor((a) => shiftAnchor('month', a, 1))} />
               : <Bars items={barItems} sel={barSel} onPick={(d) => setAnchor(d)} />}
             {data.map((d) => (
-              <div key={d.id} className="catrow">
+              <div key={d.id} className="catrow" onClick={() => setOpenCat(d)} style={{ cursor: 'pointer' }}>
                 <i className="cico" style={{ background: d.color }}><Ico icon={d.icon} size={20} /></i>
                 <span className="cn">{d.name} <b>{Math.round((d.v / total) * 100)}%</b></span>
                 <span className="ca">{fmt(d.v, 'MDL')}</span>
@@ -375,7 +422,7 @@ function Report({ ctx }) {
             </>) : (<>
             <Pie data={data} />
             {data.map((d) => (
-              <div key={d.id} className="rep">
+              <div key={d.id} className="rep" onClick={() => setOpenCat(d)} style={{ cursor: 'pointer' }}>
                 <div className="bar" style={{ width: `${(d.v / (data[0].v || 1)) * 100}%`, background: d.color }} />
                 <div className="line"><span className="lk"><i className="ic"><Ico icon={d.icon} size={18} /></i> {d.name}</span><span><b>{Math.round((d.v / total) * 100)}%</b><br /><i className={type}>{fmt(d.v, 'MDL')}</i></span></div>
               </div>
@@ -384,19 +431,34 @@ function Report({ ctx }) {
           </>
         ) : (
           <>
-            <p className="hint">Нажмите на категорию, чтобы задать месячный лимит.</p>
-            {s.categories.filter((c) => c.type === 'expense').map((c) => {
+            <p className="hint">Нажмите на категорию, чтобы задать месячный лимит. Жёлтый — потрачено больше 80%, красный — лимит превышен.</p>
+            <button className="mrow" onClick={suggest}><span>✨</span>Предложить лимиты по последним 3 месяцам (−10%)<em>›</em></button>
+            {s.categories.filter((c) => c.type === 'expense' && !/^транзит/i.test(c.name)).map((c) => {
               const lim = s.budgets[c.id], sp = spentM(c.id), pct = lim ? Math.min(100, (sp / lim) * 100) : 0
               return (
                 <div key={c.id} className="bud" onClick={() => setLimit(c)}>
                   <div className="line"><span className="lk"><i className="ic"><Ico icon={c.icon} size={18} /></i> {c.name}</span><span>{lim ? <><b className={sp > lim ? 'expense' : ''}>{fmt(sp, 'MDL')}</b> / {fmt(lim, 'MDL')}</> : <small>{sp ? fmt(sp, 'MDL') + ' · ' : ''}лимит не задан</small>}</span></div>
-                  {lim > 0 && <div className="track"><div style={{ width: pct + '%', background: sp > lim ? '#e53935' : '#4caf50' }} /></div>}
+                  {lim > 0 && <div className="track"><div style={{ width: pct + '%', background: sp > lim ? '#e53935' : sp > lim * 0.8 ? '#ffb300' : '#4caf50' }} /></div>}
                 </div>
               )
             })}
           </>
         )}
       </div>
+      {openCat && (() => {
+        const list = inP.filter((t) => t.categoryId === openCat.id).sort((a, b) => b.ts - a.ts)
+        const dl = (ts) => { const d = new Date(ts); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear() }
+        return (
+          <div className="sheet" onClick={() => setOpenCat(null)}>
+            <div onClick={(e) => e.stopPropagation()}>
+              <h3>{openCat.name} · {fmt(openCat.v, 'MDL')}</h3>
+              {list.map((t) => (
+                <div key={t.id} className="ctx-row"><div><div>{t.note || openCat.name}</div><small>{dl(t.ts)} · {accMap[t.accountId]?.name}</small></div><span className={type}>{fmt(t.amount, accMap[t.accountId]?.currency || 'MDL')}</span></div>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
     </>
   )
 }
@@ -407,7 +469,7 @@ function Menu({ ctx }) {
     const blob = new Blob(['﻿' + toCSV(s)], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'money-ok-export.csv'; a.click()
   }
-  const items = [ ['💳', 'Кредиты', () => setRoute('loans')], ['🔁', 'Автоплатежи', () => setRoute('recurring')], ['📤', 'Экспорт в CSV', dl], ['⚙️', 'Настройки', () => setRoute('settings')]]
+  const items = [ ['📊', 'Недельный отчёт', () => setRoute('week')], ['🎯', 'Правило 50/30/20', () => setRoute('rule')], ['💳', 'Кредиты', () => setRoute('loans')], ['🔁', 'Автоплатежи', () => setRoute('recurring')], ['📤', 'Экспорт в CSV', dl], ['⚙️', 'Настройки', () => setRoute('settings')]]
   return (
     <>
       <Header title="Меню" ctx={ctx} />
@@ -692,6 +754,11 @@ function Settings({ ctx }) {
           <select className="num wide2" value={s.style || 'maib'} onChange={(e) => up({ style: e.target.value })}>
             <option value="maib">maib (линейные иконки)</option><option value="money">Money OK (эмодзи)</option>
           </select></label>
+        <label className="mrow"><span>🔔</span>Напомнить внести траты
+          <select className="num wide2" value={s.remindHour ?? 20} onChange={(e) => up({ remindHour: +e.target.value })}>
+            <option value={0}>Выкл</option>{[18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>после {h}:00</option>)}
+          </select></label>
+        <p className="hint">Напоминание показывается внутри приложения. Чтобы оно приходило как уведомление на телефон: Команды → Автоматизация → Время суток (например 21:00) → «Показать уведомление» с текстом «Внеси траты в Money».</p>
         <h4 className="sec">Курсы к MDL (BNM{s.ratesDate ? ', ' + s.ratesDate : ''})</h4>
         {['USD', 'EUR', 'RUB'].map((c) => <label key={c} className="mrow"><span>{SYM[c]}</span>1 {c} =<input className="num" type="number" step="any" value={s.rates[c]} onChange={(e) => up({ rates: { ...s.rates, [c]: +e.target.value || 1 } })} /> MDL</label>)}
         <button className="mrow" onClick={upd}><span>🏦</span>Обновить курсы с BNM<em>{msg}</em></button>
@@ -719,6 +786,113 @@ function FormModal({ title, fields, onSubmit, onClose, onDelete }) {
         <div className="btns">{onDelete && <button type="button" className="danger" onClick={() => { onDelete(); onClose() }}>Удалить</button>}<button type="button" onClick={onClose}>Отмена</button><button className="primary">Сохранить</button></div>
       </form>
     </div>
+  )
+}
+
+const monday = (d) => { const x = startOfDay(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
+const dmy = (d) => pad(d.getDate()) + '.' + pad(d.getMonth() + 1)
+
+function Week({ ctx }) {
+  const { s } = ctx
+  const [off, setOff] = useState(0)
+  const accMap = Object.fromEntries(s.accounts.map((a) => [a.id, a]))
+  const m0 = monday(new Date()); m0.setDate(m0.getDate() + off * 7)
+  const m1 = new Date(m0); m1.setDate(m1.getDate() + 7)
+  const pm = new Date(m0); pm.setDate(pm.getDate() - 7)
+  const real = s.transactions.filter((t) => t.type !== 'transfer' && !isTr(s, t))
+  const sum = (a, b, type) => real.filter((t) => t.type === type && t.ts >= a && t.ts < b).reduce((q, t) => q + toBase(s, t.amount, accMap[t.accountId]?.currency), 0)
+  const e = sum(m0, m1, 'expense'), i = sum(m0, m1, 'income'), pe = sum(pm, m0, 'expense')
+  const now = Date.now(), passed = Math.max(1, Math.min(7, Math.ceil((Math.min(now, +m1) - +m0) / 864e5)))
+  const by = {}; real.filter((t) => t.type === 'expense' && t.ts >= m0 && t.ts < m1).forEach((t) => { by[t.categoryId] = (by[t.categoryId] || 0) + toBase(s, t.amount, accMap[t.accountId]?.currency) })
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, v]) => ({ c: s.categories.find((x) => x.id === id) || {}, v }))
+  const empty = Array.from({ length: passed }, (_, k) => { const d = new Date(m0); d.setDate(d.getDate() + k); return d }).filter((d) => !real.some((t) => t.ts >= +d && t.ts < +d + 864e5)).length
+  const [mf, mt] = periodRange('month', m0)
+  const over = s.categories.filter((c) => s.budgets[c.id]).map((c) => ({ c, lim: s.budgets[c.id], sp: real.filter((t) => t.type === 'expense' && t.categoryId === c.id && t.ts >= mf && t.ts < mt).reduce((q, t) => q + toBase(s, t.amount, accMap[t.accountId]?.currency), 0) })).filter((x) => x.sp > x.lim * 0.8).sort((a, b) => b.sp / b.lim - a.sp / a.lim)
+  const dif = pe ? Math.round(((e - pe) / pe) * 100) : null
+  return (
+    <>
+      <Header title="Неделя" back="menu" ctx={ctx} />
+      <div className="scroll">
+        <div className="nav"><button onClick={() => setOff(off - 1)}>‹</button><b>{dmy(m0)} – {dmy(new Date(m1 - 864e5))}</b><button onClick={() => setOff(Math.min(0, off + 1))}>›</button></div>
+        <div className="sum"><h2 className="expense">Потрачено: {fmt(e, 'MDL')}</h2><small>в среднем {fmt(e / passed, 'MDL')} в день{dif !== null && <> · {dif > 0 ? '▲' : '▼'} {Math.abs(dif)}% к прошлой неделе ({fmt(pe, 'MDL')})</>}</small></div>
+        <div className="sum"><h2 className="income">Получено: {fmt(i, 'MDL')}</h2><small>баланс недели: {fmt(i - e, 'MDL')}</small></div>
+        <h4 className="sec">Больше всего потрачено</h4>
+        {top.map(({ c, v }) => <div key={c.id} className="ctx-row"><div><div><Ico icon={c.icon} size={18} /> {c.name}</div></div><span>{fmt(v, 'MDL')} · {Math.round((v / e) * 100)}%</span></div>)}
+        {!top.length && <p className="empty">Расходов за неделю нет</p>}
+        <h4 className="sec">Лимиты месяца</h4>
+        {over.map(({ c, lim, sp }) => <div key={c.id} className="ctx-row"><div><div>{c.name}</div></div><span className={sp > lim ? 'expense' : ''}>{fmt(sp, 'MDL')} / {fmt(lim, 'MDL')}</span></div>)}
+        {!over.length && <p className="empty">Все лимиты в норме (или не заданы)</p>}
+        <h4 className="sec">Дисциплина</h4>
+        <p className="hint" style={{ textAlign: 'left' }}>Дней без записей: {empty} из {passed}. {empty > Math.floor(passed / 3) ? 'Похоже, часть трат не внесена.' : 'Хорошо.'}</p>
+      </div>
+    </>
+  )
+}
+
+function Rule({ ctx }) {
+  const { s, up, setModal } = ctx
+  const [anchor, setAnchor] = useState(new Date())
+  const accMap = Object.fromEntries(s.accounts.map((a) => [a.id, a]))
+  const [f, t] = periodRange('month', anchor)
+  const real = s.transactions.filter((x) => x.type !== 'transfer' && !isTr(s, x) && x.ts >= f && x.ts < t)
+  const mdl = (x) => toBase(s, x.amount, accMap[x.accountId]?.currency)
+  const inc = real.filter((x) => x.type === 'income'), income = inc.reduce((q, x) => q + mdl(x), 0)
+  const bucket = (x) => bucketOf(s, s.categories.find((c) => c.id === x.categoryId) || {})
+  const exp = real.filter((x) => x.type === 'expense')
+  const need = exp.filter((x) => bucket(x) === 'need').reduce((q, x) => q + mdl(x), 0), want = exp.filter((x) => bucket(x) === 'want').reduce((q, x) => q + mdl(x), 0)
+  const savAcc = accMap[s.savingsAcc]
+  const saved = s.transactions.filter((x) => x.type === 'transfer' && x.toAccountId === s.savingsAcc && x.ts >= f && x.ts < t).reduce((q, x) => q + toBase(s, x.toAmount ?? x.amount, savAcc?.currency), 0)
+  const pct = s.savePct ?? 20
+  const rows = [['Нужды', 50, need, 'Продукты, жильё, связь, транспорт, лекарства, кредиты'], ['Желания', 30, want, 'Кафе, отдых, подписки, покупки, развлечения'], ['Накопления', 20, saved, 'Деньги, переведённые на счёт накоплений']]
+  const active = s.accounts.filter((a) => !a.archived)
+  const makeSavings = () => { const id = 'sav-' + uid(); up((p) => ({ accounts: [...p.accounts, { id, name: 'Накопления', currency: 'MDL', initial: 0 }], savingsAcc: id })) }
+  const save = (amountMdl, label) => {
+    if (!savAcc) return alert('Сначала выберите или создайте счёт накоплений')
+    const src = active.filter((a) => a.id !== savAcc.id)
+    if (!src.length) return alert('Нет счёта, с которого откладывать')
+    const opts = { options: src.map((a) => a.id), labels: Object.fromEntries(src.map((a) => [a.id, a.name])) }
+    setModal({
+      title: `💰 Отложить ${label}`,
+      fields: [{ key: 'from', label: 'Откуда', ...opts, def: src[0].id }, { key: 'amount', label: 'Сумма, MDL', type: 'number', def: Math.max(0, Math.round(amountMdl)) }],
+      onSubmit: (v) => {
+        const fa = accMap[v.from], amt = +v.amount; if (!fa || !(amt > 0)) return
+        const out = Math.round((amt / (s.rates[fa.currency] || 1)) * 100) / 100, into = Math.round((amt / (s.rates[savAcc.currency] || 1)) * 100) / 100
+        up((p) => ({ transactions: [...p.transactions, { id: uid(), type: 'transfer', fromAccountId: fa.id, toAccountId: savAcc.id, amount: out, toAmount: into, ts: Date.now(), note: 'Накопления ' + pct + '%' }] }))
+      },
+    })
+  }
+  const setPct = () => setModal({ title: 'Процент накоплений', fields: [{ key: 'v', label: '% от дохода (по правилу 20)', type: 'number', def: pct }], onSubmit: (v) => +v.v > 0 && +v.v <= 90 && up({ savePct: +v.v }) })
+  const exCats = s.categories.filter((c) => c.type === 'expense' && !/^транзит/i.test(c.name))
+  return (
+    <>
+      <Header title="50 / 30 / 20" back="menu" ctx={ctx} />
+      <div className="scroll">
+        <div className="nav"><button onClick={() => setAnchor((a) => shiftAnchor('month', a, -1))}>‹</button><b>{periodLabel('month', anchor)}</b><button onClick={() => setAnchor((a) => shiftAnchor('month', a, 1))}>›</button></div>
+        <div className="sum"><h2 className="income">Доход месяца: {fmt(income, 'MDL')}</h2><small>без транзита · правило: 50% нужды, 30% желания, 20% накопления</small></div>
+        {rows.map(([n, k, v, hint]) => {
+          const target = (income * k) / 100, p = target ? (v / target) * 100 : 0, bad = k < 20 ? v > target : v < target
+          return (
+            <div key={n} className="bud"><div className="line"><span className="lk">{n} · {k}%</span><span><b className={k < 20 && bad ? 'expense' : ''}>{fmt(v, 'MDL')}</b> / {fmt(target, 'MDL')}</span></div>
+              <div className="track"><div style={{ width: Math.min(100, p) + '%', background: k < 20 ? (bad ? '#e53935' : '#4caf50') : (p >= 100 ? '#4caf50' : '#ffb300') }} /></div><small className="hint" style={{ padding: 0, textAlign: 'left' }}>{hint}. Факт: {income ? Math.round((v / income) * 100) : 0}% дохода</small></div>
+          )
+        })}
+        <h4 className="sec">Накопления</h4>
+        <label className="mrow"><span>🏦</span>Счёт накоплений
+          <select className="num wide2" value={s.savingsAcc || ''} onChange={(e) => up({ savingsAcc: e.target.value })}><option value="">не выбран</option>{active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+        {!savAcc && <button className="mrow" onClick={makeSavings}><span>＋</span>Создать счёт «Накопления»<em>›</em></button>}
+        <button className="mrow" onClick={setPct}><span>%</span>Процент накоплений<em>{pct}%</em></button>
+        <button className="mrow" onClick={() => save(Math.max(0, (income * pct) / 100 - saved), `${pct}% от дохода месяца`)}><span>💰</span>Отложить недостающее до {pct}% от дохода<em>{fmt(Math.max(0, (income * pct) / 100 - saved), 'MDL')}</em></button>
+        {inc.length > 0 && <h4 className="sec">Отложить от конкретного дохода</h4>}
+        {inc.sort((a, b) => b.ts - a.ts).map((x) => (
+          <button key={x.id} className="mrow" onClick={() => save((mdl(x) * pct) / 100, `${pct}% от ${fmt(mdl(x), 'MDL')}`)}><span>💰</span><div style={{ flex: 1, textAlign: 'left' }}>{s.categories.find((c) => c.id === x.categoryId)?.name}<small style={{ display: 'block', color: 'var(--sub)' }}>{dmy(new Date(x.ts))} · {x.note || ''}</small></div><em>{fmt((mdl(x) * pct) / 100, 'MDL')}</em></button>
+        ))}
+        <h4 className="sec">К какой группе относится категория</h4>
+        {exCats.map((c) => (
+          <label key={c.id} className="mrow"><span><Ico icon={c.icon} size={20} /></span>{c.name}
+            <select className="num wide2" value={bucketOf(s, c)} onChange={(e) => up({ buckets: { ...(s.buckets || {}), [c.id]: e.target.value } })}><option value="need">Нужды</option><option value="want">Желания</option></select></label>
+        ))}
+      </div>
+    </>
   )
 }
 

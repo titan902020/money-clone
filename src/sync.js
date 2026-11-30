@@ -22,3 +22,18 @@ export async function push(token, data, sha) {
   if (!r.ok) throw fail(r)
   return (await r.json()).content.sha
 }
+
+// Receipt photos: one small JPEG per transaction in receipts/<id>.jpg of the same private repo.
+const rurl = (id) => `https://api.github.com/repos/${REPO}/contents/receipts/${id}.jpg`
+export async function putReceipt(token, id, dataUrl) {
+  let sha
+  const g = await fetch(rurl(id) + '?t=' + Date.now(), { headers: hdr(token), cache: 'no-store' })
+  if (g.ok) sha = (await g.json()).sha
+  const r = await fetch(rurl(id), { method: 'PUT', headers: hdr(token), body: JSON.stringify({ message: 'receipt', content: dataUrl.split(',')[1], ...(sha ? { sha } : {}) }) })
+  if (!r.ok) throw fail(r)
+}
+export async function getReceipt(token, id) {
+  const r = await fetch(rurl(id) + '?t=' + Date.now(), { headers: { ...hdr(token), Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' })
+  if (!r.ok) throw fail(r)
+  return URL.createObjectURL(await r.blob())
+}
