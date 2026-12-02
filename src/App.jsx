@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Ico, { ICONS, ICON_LABELS } from './icons.jsx'
+import { loadVault, openVault } from './vault.js'
 import { Pencil, Trash2, Sun, X, Camera, Check, Bell, LayoutGrid, Sparkles, Target, CreditCard, Repeat, Upload, Settings as SettingsIcon, Cloud, CloudOff, Lock, Moon, Unplug, RotateCcw, PiggyBank, Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
 import { seed } from './seed.js'
 import { pull, push, getToken, setToken, clearToken, putReceipt, putReceiptText, getReceipt } from './sync.js'
@@ -882,8 +883,10 @@ export default function App() {
     let d = migrate(data); const r = applyRecurring(d)
     if (r !== d) { d = { ...r, updatedAt: Date.now() }; push_ = true }
     skip.current = !push_; setS(d)
+    if (d.auth && unlocked.current) localStorage.setItem(SESS, sessOf(d.auth))
     setPhase(!d.auth ? 'setup' : localStorage.getItem(SESS) === sessOf(d.auth) ? 'app' : 'login')
   }
+  const [vault, setVault] = useState(null), [manual, setManual] = useState(false), unlocked = useRef(false)
   const connect = async (token) => {
     setErr('')
     try {
@@ -897,7 +900,7 @@ export default function App() {
       else { sha.current = null; setSync('offline'); finish(c, true) }
     }
   }
-  useEffect(() => { const t = getToken(); if (t) connect(t); else setPhase('connect') }, [])
+  useEffect(() => { const t = getToken(); if (t) connect(t); else setPhase('connect'); loadVault().then(setVault) }, [])
   useEffect(() => {
     const onVis = async () => {
       const token = getToken()
@@ -917,7 +920,20 @@ export default function App() {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   if (phase === 'boot') return <Gate title="Загрузка…" />
-  if (phase === 'connect') return (
+  if (phase === 'connect') return vault && !manual ? (
+    <Gate title="Вход">
+      <form onSubmit={async (e) => {
+        e.preventDefault(); setErr('')
+        let tok; try { tok = await openVault(vault, f.pw) } catch { return setErr('Неверный пароль') }
+        unlocked.current = true; setToken(tok); setF({ ...f, pw: '' }); setPhase('boot'); connect(tok)
+      }}>
+        <input className="gin" type="password" placeholder="Пароль" autoComplete="current-password" autoFocus value={f.pw} onChange={set('pw')} />
+        {err && <p className="gerr">{err}</p>}
+        <button className="primary wide">Войти</button>
+      </form>
+      <button className="lnk" onClick={() => { setErr(''); setManual(true) }}>Ввести токен GitHub вручную</button>
+    </Gate>
+  ) : (
     <Gate title="Подключение хранилища">
       <p className="hint">Вставьте токен доступа GitHub к приватному репозиторию money-clone-data. Он хранится только в этом браузере.</p>
       <form onSubmit={(e) => { e.preventDefault(); const t = f.token.trim(); if (t) { setToken(t); setPhase('boot'); connect(t) } }}>
