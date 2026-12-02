@@ -758,7 +758,7 @@ function Settings({ ctx }) {
           <select className="num wide2" value={s.remindHour ?? 20} onChange={(e) => up({ remindHour: +e.target.value })}>
             <option value={0}>Выкл</option>{[18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>после {h}:00</option>)}
           </select></label>
-        <p className="hint">Напоминание показывается внутри приложения. Чтобы оно приходило как уведомление на телефон: Команды → Автоматизация → Время суток (например 21:00) → «Показать уведомление» с текстом «Внеси траты в Money».</p>
+        <p className="hint">Напоминание показывается внутри приложения. Чтобы оно приходило как уведомление на телефон: Команды → Автоматизация → Время суток (например 21:00) → «Показать уведомление» с текстом «Внеси траты в Финансы».</p>
         <h4 className="sec">Курсы к MDL (BNM{s.ratesDate ? ', ' + s.ratesDate : ''})</h4>
         {['USD', 'EUR', 'RUB'].map((c) => <label key={c} className="mrow"><span>{SYM[c]}</span>1 {c} =<input className="num" type="number" step="any" value={s.rates[c]} onChange={(e) => up({ rates: { ...s.rates, [c]: +e.target.value || 1 } })} /> MDL</label>)}
         <button className="mrow" onClick={upd}><span>🏦</span>Обновить курсы с BNM<em>{msg}</em></button>

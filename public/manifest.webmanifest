@@ -1,6 +1,6 @@
 {
-  "name": "Money",
-  "short_name": "Money",
+  "name": "Финансы",
+  "short_name": "Финансы",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
