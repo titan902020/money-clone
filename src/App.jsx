@@ -840,7 +840,7 @@ function Rule({ ctx }) {
 }
 
 function Gate({ title, children }) {
-  return <div className="phone"><div className="gate"><div className="gico">L</div><h2>{title}</h2>{children}</div></div>
+  return <div className="phone"><div className="gate"><img className="gico" src="icon-192.png?v=2" alt="" /><h2>{title}</h2>{children}</div></div>
 }
 
 export default function App() {
