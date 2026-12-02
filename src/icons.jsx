@@ -1,11 +1,21 @@
-import { Carrot, Shirt, Fuel, Coffee, Umbrella, Car, House, Pill, Bus, Briefcase, Laptop, Gift, Star, Dumbbell, Hospital, Utensils, BookOpen, Coins, ShoppingCart, CreditCard, Wallet, Tag } from 'lucide-react'
+import { Carrot, Shirt, Fuel, Coffee, Umbrella, Car, House, Pill, Bus, Briefcase, Laptop, Gift, Star, Dumbbell, Hospital, Utensils, BookOpen, Coins, ShoppingCart, CreditCard, Wallet, Tag,
+  Send, Smartphone, ArrowDownToLine, Repeat, ReceiptText, Landmark, Package, Banknote, ShoppingBag, Plane, Baby, PawPrint, Gamepad2, Music, Film, Wifi, Zap, Droplet, GraduationCap, Heart, Scissors, Wrench, PiggyBank } from 'lucide-react'
 
+// Category icons are stored as emoji keys in data.json; the UI always draws the Lucide icon.
 const MAP = { '🥦': Carrot, '👖': Shirt, '⛽': Fuel, '☕': Coffee, '🏖': Umbrella, '🚗': Car, '🏠': House, '💊': Pill, '🚌': Bus, '💼': Briefcase,
-  '🧑‍💻': Laptop, '🎁': Gift, '⭐': Star, '🏋': Dumbbell, '🏥': Hospital, '🍴': Utensils, '📚': BookOpen, '💰': Coins, '🛒': ShoppingCart, '💳': CreditCard }
+  '🧑‍💻': Laptop, '🎁': Gift, '⭐': Star, '🏋': Dumbbell, '🏥': Hospital, '🍴': Utensils, '📚': BookOpen, '💰': Coins, '🛒': ShoppingCart, '💳': CreditCard,
+  '👛': Wallet, '💸': Send, '📱': Smartphone, '📥': ArrowDownToLine, '🔁': Repeat, '🧾': ReceiptText, '🏦': Landmark, '📦': Package, '💵': Banknote, '🛍': ShoppingBag,
+  '✈': Plane, '👶': Baby, '🐾': PawPrint, '🎮': Gamepad2, '🎵': Music, '🎬': Film, '📶': Wifi, '⚡': Zap, '💧': Droplet, '🎓': GraduationCap, '❤': Heart, '✂': Scissors, '🔧': Wrench, '🐷': PiggyBank }
 
-// Line icon (Lucide) for a category; falls back to the stored emoji if it has no mapping.
+// Choices for the "new category" picker: key → Russian label.
+const NAMES = { '🛒': 'Покупки', '🥦': 'Продукты', '🍴': 'Еда', '☕': 'Кафе', '🚗': 'Машина', '⛽': 'Топливо', '🚌': 'Транспорт', '🏠': 'Дом', '⚡': 'Коммуналка', '📱': 'Связь',
+  '📶': 'Интернет', '💊': 'Аптека', '🏥': 'Здоровье', '🏋': 'Спорт', '👖': 'Одежда', '🛍': 'Шопинг', '🎁': 'Подарки', '✈': 'Путешествия', '🏖': 'Отдых', '🎬': 'Кино',
+  '🎮': 'Игры', '🎵': 'Музыка', '📚': 'Книги', '🎓': 'Учёба', '👶': 'Дети', '🐾': 'Питомцы', '✂': 'Красота', '🔧': 'Ремонт', '🔁': 'Подписки', '🧾': 'Налоги',
+  '💸': 'Переводы', '📥': 'Входящие', '💼': 'Зарплата', '🧑‍💻': 'Фриланс', '🏦': 'Банк', '💵': 'Наличные', '💰': 'Деньги', '🐷': 'Накопления', '❤': 'Благотворительность', '📦': 'Прочее' }
+export const ICONS = Object.keys(NAMES)
+export const ICON_LABELS = NAMES
+
 export default function Ico({ icon, size = 22 }) {
-  if (document.documentElement.dataset.style === 'money') return <>{icon || '🛒'}</>
-  const I = MAP[(icon || '').replace(/️/g, '')]
-  return I ? <I size={size} strokeWidth={1.75} /> : <>{icon || <Tag size={size} strokeWidth={1.75} />}</>
+  const I = MAP[(icon || '').replace(/️/g, '')] || Tag
+  return <I size={size} strokeWidth={1.75} />
 }

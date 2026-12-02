@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import Ico from './icons.jsx'
-import { Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
+import Ico, { ICONS, ICON_LABELS } from './icons.jsx'
+import { Pencil, Trash2, Sun, X, Camera, Check, Bell, LayoutGrid, Sparkles, Target, CreditCard, Repeat, Upload, Settings as SettingsIcon, Cloud, CloudOff, Lock, Moon, Unplug, RotateCcw, PiggyBank, Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
 import { seed } from './seed.js'
 import { pull, push, getToken, setToken, clearToken, putReceipt, putReceiptText, getReceipt } from './sync.js'
 import { shrink, ocr } from './receipt.js'
@@ -84,7 +84,7 @@ function Main({ s, setS, sync, onLogout, onDisconnect }) {
       {main && (
         <nav className="tabs">
           {[['expense', ArrowDownRight, 'Расходы'], ['income', ArrowUpRight, 'Доходы'], ['accounts', Landmark, 'Счета'], ['feed', ReceiptText, 'Лента'], ['menu', MenuIcon, 'Меню']].map(([k, I, l]) => (
-            <button key={k} className={route === k ? 'on' : ''} onClick={() => setRoute(k)}><span key={route === k ? 'a' : 'b'}>{(s.style || 'maib') === 'maib' ? <I size={24} strokeWidth={route === k ? 2.2 : 1.75} /> : <em>{EM[k]}</em>}</span>{l}</button>
+            <button key={k} className={route === k ? 'on' : ''} onClick={() => setRoute(k)}><span key={route === k ? 'a' : 'b'}><I size={24} strokeWidth={route === k ? 2.2 : 1.75} /></span>{l}</button>
           ))}
         </nav>
       )}
@@ -94,7 +94,6 @@ function Main({ s, setS, sync, onLogout, onDisconnect }) {
 }
 
 const PALETTE = ['#ff8a2a', '#3d9bff', '#a56bd8', '#2fae6b', '#ffb454', '#e0457b', '#2f55e0', '#8e9aa8', '#f0c987', '#3ecf8e', '#ff6b6b', '#26a6b8']
-const EM = { expense: '➖', income: '➕', accounts: '🏦', feed: '🧾', menu: '☰' }
 
 function Header({ title, back, backLabel = 'Меню', ctx, left, right }) {
   return (
@@ -147,7 +146,7 @@ function Entry({ ctx, type }) {
   }
   const addCat = () => setModal({
     title: 'Новая категория',
-    fields: [{ key: 'name', label: 'Название' }, { key: 'icon', label: 'Иконка (эмодзи)', def: '🛒' }],
+    fields: [{ key: 'name', label: 'Название' }, { key: 'icon', label: 'Иконка', options: ICONS, labels: ICON_LABELS, def: '🛒' }],
     onSubmit: (v) => { if (v.name) up((p) => ({ categories: [...p.categories, { id: uid(), name: v.name, icon: v.icon || '🛒', color: PALETTE[p.categories.length % PALETTE.length], type }] })) },
   })
   const today = startOfDay(new Date()).getTime()
@@ -167,9 +166,8 @@ function Entry({ ctx, type }) {
               <span className="ic"><Ico icon={c?.icon} /></span>
               <div className="mid"><div>{c?.name}</div>{isOpen ? <span className="chip">{a?.name}</span> : <small>{a?.name}{t.note && <u> {t.note}</u>}</small>}
                 {isOpen && <div className="acts" onClick={(e) => e.stopPropagation()}>
-                  <button onClick={() => openEdit(t.id)} title="Изменить">✎</button>
-                  <button onClick={() => up((p) => ({ transactions: p.transactions.map((x) => x.id === t.id ? { ...x, ts: x.ts - 864e5 } : x) }))} title="На вчера">←1</button>
-                  <button onClick={() => confirm('Удалить операцию?') && up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) }))} title="Удалить">🗑</button>
+                  <button onClick={() => openEdit(t.id)} title="Изменить" className="ed"><Pencil size={22} strokeWidth={1.9} /></button>
+                  <button onClick={() => confirm('Удалить операцию?') && up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) }))} title="Удалить" className="del"><Trash2 size={22} strokeWidth={1.9} /></button>
                 </div>}
               </div>
               <div className="rt"><b className={type}>{fmt(t.amount, a?.currency)}</b><small>{tm(t)}</small></div>
@@ -197,18 +195,18 @@ function Entry({ ctx, type }) {
   const found = freq.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <>
-      <Header title={type === 'expense' ? 'Расходы' : 'Доходы'} ctx={ctx} left={<button className="lnk" onClick={() => ctx.cycleTheme()} title="Тема">☀</button>} right={<button className="lnk" onClick={() => ctx.setRoute('report')} title="Отчёт">◔</button>} />
+      <Header title={type === 'expense' ? 'Расходы' : 'Доходы'} ctx={ctx} left={<button className="lnk" onClick={() => ctx.cycleTheme()} title="Тема"><Sun size={22} /></button>} right={<button className="lnk" onClick={() => ctx.setRoute('report')} title="Отчёт"><PieChart size={22} /></button>} />
       <div className="scroll"
         onTouchStart={(e) => { pull.current = e.currentTarget.scrollTop <= 0 ? e.touches[0].clientY : null }}
         onTouchEnd={(e) => { const y0 = pull.current; pull.current = null; if (y0 != null && e.changedTouches[0].clientY - y0 > 60) inp.current?.focus() }}>
         <div className={'amt ' + type}>
           <input ref={inp} value={expr} onChange={onInput} placeholder="Введите сумму" inputMode="decimal" enterKeyHint="done" />
-          {expr && <button onClick={() => setExpr('')} aria-label="Очистить">✕</button>}
+          {expr && <button onClick={() => setExpr('')} aria-label="Очистить"><X size={20} /></button>}
         </div>
-        <div className="scanrow"><label className="scanbtn">📷 Чек<input type="file" accept="image/*" capture="environment" onChange={pick} hidden /></label>{rcp && <span className="rdy">✓ фото прикреплено <button className="lnk" onClick={() => { setRcp(null); setScan('') }}>✕</button></span>}</div>
+        <div className="scanrow"><label className="scanbtn"><Camera size={18} /> Чек<input type="file" accept="image/*" capture="environment" onChange={pick} hidden /></label>{rcp && <span className="rdy"><Check size={16} /> фото прикреплено <button className="lnk" onClick={() => { setRcp(null); setScan('') }}><X size={16} /></button></span>}</div>
         {scan && <div className="amtsum">{scan}</div>}
-        {remH > 0 && hour >= remH && noToday && !expr && <button className="remind" onClick={() => inp.current?.focus()}>🔔 Сегодня ещё нет записей. Внесите траты и доходы</button>}
-        {isMon && !expr && <button className="remind wk" onClick={() => ctx.setRoute('week')}>📊 Недельный отчёт готов</button>}
+        {remH > 0 && hour >= remH && noToday && !expr && <button className="remind" onClick={() => inp.current?.focus()}><Bell size={18} /> Сегодня ещё нет записей. Внесите траты и доходы</button>}
+        {isMon && !expr && <button className="remind wk" onClick={() => ctx.setRoute('week')}><BarChart3 size={18} /> Недельный отчёт готов</button>}
         {/[+\-−×÷]/.test(expr) && total > 0 && <div className="amtsum">= {fmt(total, accSel?.currency)}</div>}
         <div className="tiles">
           {act.map((a) => (
@@ -219,8 +217,8 @@ function Entry({ ctx, type }) {
         </div>
         {total > 0 && (
           <div className="cgrid4">
-            <button onClick={() => setSheet('all')}><span>☰</span>Все категории</button>
-            <button onClick={() => { setQ(''); setSheet('search') }}><span>🔍</span>Быстрый поиск</button>
+            <button onClick={() => setSheet('all')}><span><LayoutGrid size={22} /></span>Все категории</button>
+            <button onClick={() => { setQ(''); setSheet('search') }}><span><Search size={22} /></span>Быстрый поиск</button>
             {tiles.map((c) => <button key={c.id} onClick={() => save(c.id)}><span><Ico icon={c.icon} size={26} /></span>{c.name}</button>)}
           </div>
         )}
@@ -288,7 +286,7 @@ function Edit({ ctx }) {
             <label className="frow">Куда{accSel('to')}</label>
           </> : <>
             <label className="frow">Счёт{accSel('acc')}</label>
-            <label className="frow">Категория<select value={v.cat} onChange={set('cat')}>{cats.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}</select></label>
+            <label className="frow">Категория<select value={v.cat} onChange={set('cat')}>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           </>}
           <label className="frow">Сумма<input type="number" step="any" inputMode="decimal" value={v.amount} onChange={set('amount')} /></label>
           {isX && <label className="frow">Зачислено<input type="number" step="any" inputMode="decimal" value={v.toAmount} onChange={set('toAmount')} /></label>}
@@ -296,7 +294,7 @@ function Edit({ ctx }) {
           <label className="frow">Время<input type="time" value={v.time} onChange={set('time')} /></label>
           <label className="frow">Заметка<input value={v.note} onChange={set('note')} /></label>
         </div>
-        {!isX && <div className="grp rcpt"><label className="scanbtn wide">📷 {t.receipt ? 'Заменить чек' : 'Прикрепить чек'}<input type="file" accept="image/*" capture="environment" onChange={attach} hidden /></label>{rmsg && <small>{rmsg}</small>}{rimg && <a href={rimg} target="_blank" rel="noreferrer"><img src={rimg} alt="Чек" /></a>}</div>}
+        {!isX && <div className="grp rcpt"><label className="scanbtn wide"><Camera size={18} /> {t.receipt ? 'Заменить чек' : 'Прикрепить чек'}<input type="file" accept="image/*" capture="environment" onChange={attach} hidden /></label>{rmsg && <small>{rmsg}</small>}{rimg && <a href={rimg} target="_blank" rel="noreferrer"><img src={rimg} alt="Чек" /></a>}</div>}
         <div className="grp"><button className="delbtn" onClick={del}>Удалить {isX ? 'перевод' : t.type === 'income' ? 'доход' : 'расход'}…</button></div>
       </div>
     </>
@@ -408,7 +406,7 @@ function Report({ ctx }) {
             </div>
             <div className="seg small"><button className={type === 'expense' ? 'on' : ''} onClick={() => setType('expense')}>Расходы</button><button className={type === 'income' ? 'on' : ''} onClick={() => setType('income')}>Доходы</button></div>
             <div className="sum"><h2 className={type}>Всего {type === 'expense' ? 'потрачено' : 'получено'}: {fmt(total, 'MDL')}</h2><small>в среднем: {fmt(total / days, 'MDL')} в день</small></div>
-            {(s.style || 'maib') === 'maib' ? (<>
+            <>
             <div className="vtog"><button className={view === 'donut' ? 'on' : ''} onClick={() => setView('donut')}><PieChart size={18} /></button><button className={view === 'bars' ? 'on' : ''} onClick={() => setView('bars')}><BarChart3 size={18} /></button>
               {view === 'bars' && <><button className={bu === 'month' ? 'on' : ''} onClick={() => { setBu('month'); setKind('month') }}>Месяцы</button><button className={bu === 'day' ? 'on' : ''} onClick={() => { setBu('day'); setKind('month') }}>Дни</button></>}</div>
             {view === 'donut'
@@ -422,20 +420,12 @@ function Report({ ctx }) {
                 <ChevronRight size={18} className="chev" />
               </div>
             ))}
-            </>) : (<>
-            <Pie data={data} />
-            {data.map((d) => (
-              <div key={d.id} className="rep" onClick={() => setOpenCat(d)} style={{ cursor: 'pointer' }}>
-                <div className="bar" style={{ width: `${(d.v / (data[0].v || 1)) * 100}%`, background: d.color }} />
-                <div className="line"><span className="lk"><i className="ic"><Ico icon={d.icon} size={18} /></i> {d.name}</span><span><b>{Math.round((d.v / total) * 100)}%</b><br /><i className={type}>{fmt(d.v, 'MDL')}</i></span></div>
-              </div>
-            ))}
-            </>)}
+            </>
           </>
         ) : (
           <>
             <p className="hint">Нажмите на категорию, чтобы задать месячный лимит. Жёлтый — потрачено больше 80%, красный — лимит превышен.</p>
-            <button className="mrow" onClick={suggest}><span>✨</span>Предложить лимиты по последним 3 месяцам (−10%)<em>›</em></button>
+            <button className="mrow" onClick={suggest}><span><Sparkles size={20} /></span>Предложить лимиты по последним 3 месяцам (−10%)<em>›</em></button>
             {s.categories.filter((c) => c.type === 'expense' && !/^транзит/i.test(c.name)).map((c) => {
               const lim = s.budgets[c.id], sp = spentM(c.id), pct = lim ? Math.min(100, (sp / lim) * 100) : 0
               return (
@@ -472,14 +462,14 @@ function Menu({ ctx }) {
     const blob = new Blob(['﻿' + toCSV(s)], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'money-ok-export.csv'; a.click()
   }
-  const items = [ ['📊', 'Недельный отчёт', () => setRoute('week')], ['🎯', 'Правило 50/30/20', () => setRoute('rule')], ['💳', 'Кредиты', () => setRoute('loans')], ['🔁', 'Автоплатежи', () => setRoute('recurring')], ['📤', 'Экспорт в CSV', dl], ['⚙️', 'Настройки', () => setRoute('settings')]]
+  const items = [ [BarChart3, 'Недельный отчёт', () => setRoute('week')], [Target, 'Правило 50/30/20', () => setRoute('rule')], [CreditCard, 'Кредиты', () => setRoute('loans')], [Repeat, 'Автоплатежи', () => setRoute('recurring')], [Upload, 'Экспорт в CSV', dl], [SettingsIcon, 'Настройки', () => setRoute('settings')]]
   return (
     <>
       <Header title="Меню" ctx={ctx} />
       <div className="scroll">
-        <p className="hint">{ctx.sync === 'ok' ? '☁ Синхронизировано' : ctx.sync === 'wait' ? '☁ Сохраняю…' : ctx.sync === 'offline' ? '⚠ Нет связи, сохранится позже' : ''}</p>
-        {items.map(([i, l, f]) => <button key={l} className="mrow" onClick={f}><span>{i}</span>{l}<em>›</em></button>)}
-        <button className="mrow" onClick={ctx.onLogout}><span>🔒</span>Выйти<em>›</em></button>
+        <p className="hint">{ctx.sync === 'ok' ? <><Cloud size={14} /> Синхронизировано</> : ctx.sync === 'wait' ? <><Cloud size={14} /> Сохраняю…</> : ctx.sync === 'offline' ? <><CloudOff size={14} /> Нет связи, сохранится позже</> : ''}</p>
+        {items.map(([I, l, f]) => <button key={l} className="mrow" onClick={f}><span><I size={22} /></span>{l}<em>›</em></button>)}
+        <button className="mrow" onClick={ctx.onLogout}><span><Lock size={22} /></span>Выйти<em>›</em></button>
       </div>
     </>
   )
@@ -492,7 +482,7 @@ function openTransfer(ctx, fromId) {
   if (list.length < 2) return alert('Нужно минимум два активных счёта')
   const fi = Math.max(0, list.findIndex((a) => a.id === fromId))
   setModal({
-    title: '⇄ Перевод между счетами',
+    title: 'Перевод между счетами',
     fields: [
       { key: 'from', label: 'Откуда', ...accOpts, def: list[fi].id },
       { key: 'to', label: 'Куда', ...accOpts, def: list[fi === 0 ? 1 : 0].id },
@@ -546,7 +536,7 @@ function Feed({ ctx }) {
       title: type === 'expense' ? '− Расход' : '+ Доход',
       fields: [
         { key: 'acc', label: 'Счёт', options: s.accounts.filter((a) => !a.archived || a.id === accF).map((a) => a.id), labels: Object.fromEntries(s.accounts.map((a) => [a.id, a.name])), def: accs[0]?.id },
-        { key: 'cat', label: 'Категория', options: cats.map((c) => c.id), labels: Object.fromEntries(cats.map((c) => [c.id, `${c.icon} ${c.name}`])), def: cats[0]?.id },
+        { key: 'cat', label: 'Категория', options: cats.map((c) => c.id), labels: Object.fromEntries(cats.map((c) => [c.id, c.name])), def: cats[0]?.id },
         { key: 'amount', label: 'Сумма', type: 'number' },
         { key: 'note', label: 'Заметка' },
       ],
@@ -554,7 +544,6 @@ function Feed({ ctx }) {
     })
   }
   const del = (t) => confirm(t.type === 'transfer' ? 'Удалить перевод?' : 'Удалить операцию?') && up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) }))
-  if ((s.style || 'maib') === 'maib') {
     const ql = q.trim().toLowerCase()
     const net = list.reduce((a, t) => a + conv(t, effect(t)), 0)
     const vis = list.filter((t) => (tf === 'all' || t.type === tf) && (!ql || ((t.note || '') + ' ' + (catOf(t.categoryId)?.name || '')).toLowerCase().includes(ql)))
@@ -574,8 +563,8 @@ function Feed({ ctx }) {
             <button className={'mf-ib' + (showAdd ? ' on' : '')} onClick={() => setShowAdd((v) => !v)} title="Добавить"><Plus size={24} /></button>
           </div>
           {showQ && <input className="mf-search" autoFocus placeholder="Поиск по заметке и категории" value={q} onChange={(e) => setQ(e.target.value)} />}
-          {tf !== 'all' && <div className="mf-add"><button onClick={() => setTf('all')}>Фильтр: {TFL[tf]} ✕</button></div>}
-          {showAdd && <div className="mf-add"><button onClick={() => { setShowAdd(false); addOp('expense') }}>− Расход</button><button onClick={() => { setShowAdd(false); addOp('income') }}>+ Доход</button><button onClick={() => { setShowAdd(false); openTransfer(ctx, accF === 'all' ? undefined : accF) }}>⇄ Перевод</button></div>}
+          {tf !== 'all' && <div className="mf-add"><button onClick={() => setTf('all')}>Фильтр: {TFL[tf]} <X size={14} /></button></div>}
+          {showAdd && <div className="mf-add"><button onClick={() => { setShowAdd(false); addOp('expense') }}>− Расход</button><button onClick={() => { setShowAdd(false); addOp('income') }}>+ Доход</button><button onClick={() => { setShowAdd(false); openTransfer(ctx, accF === 'all' ? undefined : accF) }}><ArrowLeftRight size={16} /> Перевод</button></div>}
           <div className="mf-month"><button onClick={() => setAnchor((a) => shiftAnchor('month', a, -1))}><ChevronLeft size={20} /></button><b>{new Date(anchor).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</b><span>{list.length ? (net > 0 ? '+' : '') + fmt(net, cur) : ''}<button onClick={() => setAnchor((a) => shiftAnchor('month', a, 1))}><ChevronRight size={20} /></button></span></div>
           {vis.map((t) => {
             const xf = t.type === 'transfer', c = catOf(t.categoryId), a = accOf(xf ? t.fromAccountId : t.accountId), ta = accOf(t.toAccountId)
@@ -591,52 +580,6 @@ function Feed({ ctx }) {
         </div>
       </>
     )
-  }
-  return (
-    <>
-      <Header title="Лента" ctx={ctx} right={
-        <select className="hsel" value={accF} onChange={(e) => setAccF(e.target.value)}>
-          <option value="all">Все</option>
-          {s.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}{a.archived ? ' (архив)' : ''}</option>)}
-        </select>} />
-      <div className="scroll">
-        <div className="mnav"><button onClick={() => setAnchor((a) => shiftAnchor('month', a, -1))}>‹</button><b>{periodLabel('month', anchor)}</b><button onClick={() => setAnchor((a) => shiftAnchor('month', a, 1))}>›</button></div>
-        <div className="fsum">
-          <div className="fq"><button onClick={() => addOp('expense')} title="Расход">−</button><button onClick={() => addOp('income')} title="Доход">+</button><button onClick={() => openTransfer(ctx, accF === 'all' ? undefined : accF)} title="Перевод">⇄</button></div>
-          <div className="fb"><small>{accF === 'all' ? 'Все счета' : accOf(accF)?.name}</small><b className={total < 0 ? 'expense' : ''}>{fmt(total, cur)}</b></div>
-        </div>
-        {days.map((g) => {
-          const net = g.items.reduce((a, t) => a + conv(t, effect(t)), 0)
-          return (
-            <div key={g.k}>
-              <div className="dayhdr fday"><span className="dn">{new Date(g.k).getDate()}</span><span>{dayName(g.k)}</span><b className={net < 0 ? 'expense' : net > 0 ? 'income' : ''}>{net ? fmt(net, cur) : ''}</b></div>
-              {g.items.map((t) => {
-                if (t.type === 'transfer') {
-                  const fa = accOf(t.fromAccountId), ta = accOf(t.toAccountId)
-                  return (
-                    <div key={t.id} className="row" onClick={() => ctx.openEdit(t.id)}>
-                      <span className="ic">⇄</span>
-                      <div className="mid"><div>Перевод</div><small>{fa?.name} → {ta?.name}{t.note && <u> {t.note}</u>}</small></div>
-                      <div className="rt"><b className="xfer">{fmt(t.amount, fa?.currency)}{fa?.currency !== ta?.currency && ` → ${fmt(t.toAmount ?? t.amount, ta?.currency)}`}</b><small>{tm(t)}</small></div>
-                    </div>
-                  )
-                }
-                const c = catOf(t.categoryId), a = accOf(t.accountId)
-                return (
-                  <div key={t.id} className="row" onClick={() => ctx.openEdit(t.id)}>
-                    <span className="ic"><Ico icon={c?.icon} /></span>
-                    <div className="mid"><div>{c?.name}</div><small>{a?.name}{t.note && <u> {t.note}</u>}</small></div>
-                    <div className="rt"><b className={t.type}>{t.type === 'income' ? '' : '−'}{fmt(t.amount, a?.currency)}</b><small>{tm(t)}</small></div>
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
-        {!days.length && <p className="empty">Нет операций</p>}
-      </div>
-    </>
-  )
 }
 
 function Accounts({ ctx }) {
@@ -654,10 +597,10 @@ function Accounts({ ctx }) {
   const sum = active.reduce((t, a) => t + toBase(s, bal[a.id], a.currency), 0)
   const accOf = (id) => s.accounts.find((a) => a.id === id)
   const xfers = s.transactions.filter((t) => t.type === 'transfer').sort((a, b) => b.ts - a.ts)
-  const accRow = (a) => <div key={a.id} className="row" onClick={() => form(a)}><span className="ic">🏦</span><div className="mid"><div>{a.name}</div><small>{a.currency}</small></div><div className="rt"><b>{fmt(bal[a.id], a.currency)}</b></div></div>
+  const accRow = (a) => <div key={a.id} className="row" onClick={() => form(a)}><span className="ic"><Landmark size={22} strokeWidth={1.75} /></span><div className="mid"><div>{a.name}</div><small>{a.currency}</small></div><div className="rt"><b>{fmt(bal[a.id], a.currency)}</b></div></div>
   return (
     <>
-      <Header title="Счета" ctx={ctx} right={<><button className="lnk" onClick={() => openTransfer(ctx)} title="Перевод">⇄</button><button className="lnk" onClick={() => form()}>＋</button></>} />
+      <Header title="Счета" ctx={ctx} right={<><button className="lnk" onClick={() => openTransfer(ctx)} title="Перевод"><ArrowLeftRight size={22} /></button><button className="lnk" onClick={() => form()}><Plus size={24} /></button></>} />
       <div className="seg top" style={{ padding: '0 14px 10px' }}>{[['acc', 'Счета'], ['xfer', 'Переводы'], ['arch', 'Архив']].map(([k, l]) => <button key={k} className={sub === k ? 'on' : ''} onClick={() => setSub(k)}>{l}</button>)}</div>
       <div className="scroll">
         {sub === 'acc' && <>
@@ -668,7 +611,7 @@ function Accounts({ ctx }) {
         {sub === 'xfer' && <>
           {xfers.map((t) => { const fa = accOf(t.fromAccountId), ta = accOf(t.toAccountId); return (
             <div key={t.id} className="row" onClick={() => confirm('Удалить перевод?') && up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) }))}>
-              <span className="ic">⇄</span>
+              <span className="ic"><ArrowLeftRight size={22} strokeWidth={1.75} /></span>
               <div className="mid"><div>{fa?.name} → {ta?.name}</div><small>{new Date(t.ts).toLocaleDateString('ru-RU')} {tm(t)}{t.note && <u> {t.note}</u>}</small></div>
               <div className="rt"><b className="xfer">{fmt(t.amount, fa?.currency)}{fa?.currency !== ta?.currency && ` → ${fmt(t.toAmount ?? t.amount, ta?.currency)}`}</b></div>
             </div>) })}
@@ -705,7 +648,7 @@ function Loans({ ctx }) {
           const pct = Math.round((l.paid / l.total) * 100)
           return (
             <div key={l.id} className="loan" onClick={() => pay(l)}>
-              <div className="line"><span>{l.icon} {l.name}</span><b className="expense">{fmt(l.total - l.paid)}</b></div>
+              <div className="line"><span className="lk"><Ico icon={l.icon} size={18} /> {l.name}</span><b className="expense">{fmt(l.total - l.paid)}</b></div>
               <div className="track pk"><div style={{ width: pct + '%' }} /><span>{pct}%</span><em>{fmt(l.paid)}</em></div>
             </div>
           )
@@ -749,26 +692,22 @@ function Settings({ ctx }) {
     <>
       <Header title="Настройки" back="menu" ctx={ctx} />
       <div className="scroll">
-        <label className="mrow"><span>🌙</span>Тема
+        <label className="mrow"><span><Moon size={22} /></span>Тема
           <select className="num wide2" value={s.theme || 'dark'} onChange={(e) => up({ theme: e.target.value })}>
             <option value="dark">Тёмная</option><option value="black">Чёрная (OLED)</option><option value="light">Светлая</option><option value="auto">Как в системе</option>
           </select></label>
-        <label className="mrow"><span>🎨</span>Стиль
-          <select className="num wide2" value={s.style || 'maib'} onChange={(e) => up({ style: e.target.value })}>
-            <option value="maib">maib (линейные иконки)</option><option value="money">Money OK (эмодзи)</option>
-          </select></label>
-        <label className="mrow"><span>🔔</span>Напомнить внести траты
+        <label className="mrow"><span><Bell size={22} /></span>Напомнить внести траты
           <select className="num wide2" value={s.remindHour ?? 20} onChange={(e) => up({ remindHour: +e.target.value })}>
             <option value={0}>Выкл</option>{[18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>после {h}:00</option>)}
           </select></label>
         <p className="hint">Напоминание показывается внутри приложения. Чтобы оно приходило как уведомление на телефон: Команды → Автоматизация → Время суток (например 21:00) → «Показать уведомление» с текстом «Внеси траты в Финансы».</p>
         <h4 className="sec">Курсы к MDL (BNM{s.ratesDate ? ', ' + s.ratesDate : ''})</h4>
         {['USD', 'EUR', 'RUB'].map((c) => <label key={c} className="mrow"><span>{SYM[c]}</span>1 {c} =<input className="num" type="number" step="any" value={s.rates[c]} onChange={(e) => up({ rates: { ...s.rates, [c]: +e.target.value || 1 } })} /> MDL</label>)}
-        <button className="mrow" onClick={upd}><span>🏦</span>Обновить курсы с BNM<em>{msg}</em></button>
+        <button className="mrow" onClick={upd}><span><Landmark size={22} /></span>Обновить курсы с BNM<em>{msg}</em></button>
         <h4 className="sec">Устройство</h4>
-        <button className="mrow" onClick={ctx.onLogout}><span>🔒</span>Выйти из аккаунта</button>
-        <button className="mrow" onClick={() => confirm('Отключить это устройство от хранилища? Токен GitHub будет удалён здесь.') && ctx.onDisconnect()}><span>🔌</span>Отключить устройство</button>
-        <button className="mrow danger" onClick={() => confirm('Стереть все счета и операции? Логин и пароль сохранятся.') && up({ ...seed(), auth: s.auth, theme: s.theme, style: s.style, rates: s.rates, ratesDate: s.ratesDate })}><span>♻️</span>Начать с нуля</button>
+        <button className="mrow" onClick={ctx.onLogout}><span><Lock size={22} /></span>Выйти из аккаунта</button>
+        <button className="mrow" onClick={() => confirm('Отключить это устройство от хранилища? Токен GitHub будет удалён здесь.') && ctx.onDisconnect()}><span><Unplug size={22} /></span>Отключить устройство</button>
+        <button className="mrow danger" onClick={() => confirm('Стереть все счета и операции? Логин и пароль сохранятся.') && up({ ...seed(), auth: s.auth, theme: s.theme, rates: s.rates, ratesDate: s.ratesDate })}><span><RotateCcw size={22} /></span>Начать с нуля</button>
       </div>
     </>
   )
@@ -855,7 +794,7 @@ function Rule({ ctx }) {
     if (!src.length) return alert('Нет счёта, с которого откладывать')
     const opts = { options: src.map((a) => a.id), labels: Object.fromEntries(src.map((a) => [a.id, a.name])) }
     setModal({
-      title: `💰 Отложить ${label}`,
+      title: `Отложить ${label}`,
       fields: [{ key: 'from', label: 'Откуда', ...opts, def: src[0].id }, { key: 'amount', label: 'Сумма, MDL', type: 'number', def: Math.max(0, Math.round(amountMdl)) }],
       onSubmit: (v) => {
         const fa = accMap[v.from], amt = +v.amount; if (!fa || !(amt > 0)) return
@@ -880,14 +819,14 @@ function Rule({ ctx }) {
           )
         })}
         <h4 className="sec">Накопления</h4>
-        <label className="mrow"><span>🏦</span>Счёт накоплений
+        <label className="mrow"><span><Landmark size={22} /></span>Счёт накоплений
           <select className="num wide2" value={s.savingsAcc || ''} onChange={(e) => up({ savingsAcc: e.target.value })}><option value="">не выбран</option>{active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
         {!savAcc && <button className="mrow" onClick={makeSavings}><span>＋</span>Создать счёт «Накопления»<em>›</em></button>}
         <button className="mrow" onClick={setPct}><span>%</span>Процент накоплений<em>{pct}%</em></button>
-        <button className="mrow" onClick={() => save(Math.max(0, (income * pct) / 100 - saved), `${pct}% от дохода месяца`)}><span>💰</span>Отложить недостающее до {pct}% от дохода<em>{fmt(Math.max(0, (income * pct) / 100 - saved), 'MDL')}</em></button>
+        <button className="mrow" onClick={() => save(Math.max(0, (income * pct) / 100 - saved), `${pct}% от дохода месяца`)}><span><PiggyBank size={22} /></span>Отложить недостающее до {pct}% от дохода<em>{fmt(Math.max(0, (income * pct) / 100 - saved), 'MDL')}</em></button>
         {inc.length > 0 && <h4 className="sec">Отложить от конкретного дохода</h4>}
         {inc.sort((a, b) => b.ts - a.ts).map((x) => (
-          <button key={x.id} className="mrow" onClick={() => save((mdl(x) * pct) / 100, `${pct}% от ${fmt(mdl(x), 'MDL')}`)}><span>💰</span><div style={{ flex: 1, textAlign: 'left' }}>{s.categories.find((c) => c.id === x.categoryId)?.name}<small style={{ display: 'block', color: 'var(--sub)' }}>{dmy(new Date(x.ts))} · {x.note || ''}</small></div><em>{fmt((mdl(x) * pct) / 100, 'MDL')}</em></button>
+          <button key={x.id} className="mrow" onClick={() => save((mdl(x) * pct) / 100, `${pct}% от ${fmt(mdl(x), 'MDL')}`)}><span><PiggyBank size={22} /></span><div style={{ flex: 1, textAlign: 'left' }}>{s.categories.find((c) => c.id === x.categoryId)?.name}<small style={{ display: 'block', color: 'var(--sub)' }}>{dmy(new Date(x.ts))} · {x.note || ''}</small></div><em>{fmt((mdl(x) * pct) / 100, 'MDL')}</em></button>
         ))}
         <h4 className="sec">К какой группе относится категория</h4>
         {exCats.map((c) => (
@@ -912,7 +851,7 @@ export default function App() {
   const sha = useRef(null), skip = useRef(false), timer = useRef(null), sRef = useRef(null), phaseRef = useRef('boot')
   sRef.current = s; phaseRef.current = phase
   const theme = s?.theme || 'dark'
-  if (s) document.documentElement.dataset.style = s.style || 'maib'
+  if (s) document.documentElement.dataset.style = 'maib'
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const ap = () => {

@@ -106,6 +106,7 @@ html{-webkit-text-size-adjust:100%}input,select{font-size:16px}
 .row.opr{align-items:flex-start}
 .chip{display:inline-block;border:1.5px solid var(--tile);border-radius:14px;padding:3px 12px;font-size:14px;margin-top:6px;background:var(--panel)}
 .acts{display:flex;gap:26px;margin:12px 0 4px;color:var(--blue2);font-size:20px}.acts button{font-size:20px;color:var(--blue2);padding:2px 4px}
+.acts button{display:inline-flex;align-items:center}.acts .ed{color:var(--blue2)}.acts .del{color:#ff453a}
 .histlink{display:block;margin:16px auto;color:var(--blue2);font-size:18px}
 .qs{width:100%;margin-bottom:12px}
 .grp{margin:16px 14px;background:var(--card);border-radius:12px;overflow:hidden}
