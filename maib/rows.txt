@@ -1,0 +1,274 @@
+# date | title | amount | cur | kind   (declined skipped)
+19.11.2026 | LOCAL | 61.96 | MDL | exp   (time 21:34)
+19.11.2026 | LOCAL | 13.99 | MDL | exp   (19:46)
+19.11.2026 | to Cristian C. | 90.00 | MDL | transfer-out (19:39)
+18.11.2026 | eDreams | 209.54 | USD | exp (=3887.45 MDL)
+18.11.2026 | to Vitalie B. | 3889.00 | MDL | own? out
+18.11.2026 | from Vitalie B. | 3889.00 | MDL | own? in
+18.11.2026 | from Vitalie B. | 3889.00 | MDL | own? in (second, after declined eDreams)
+18.11.2026 | BONUS | 12.99 | MDL | exp
+18.11.2026 | TASTY KEBAB | 80.00 | MDL | exp
+18.11.2026 | New credit issuance | 200000.00 | MDL | loan?
+18.11.2026 | ORANGE MOLDOVA | 60.00 | MDL | exp
+18.11.2026 | from Vitalie B. | 200000.00 | MDL | own? in
+18.11.2026 | DACIA LV SRL | 16.90 | MDL | exp
+18.11.2026 | Yandex Go | 47.60 | MDL | exp
+17.11.2026 | from Gabriel S. | 250.00 | MDL | income
+17.11.2026 | LOCAL | 36.98 | MDL | exp
+16.11.2026 | bolt eu | 25.19 | MDL | exp
+16.11.2026 | LINELLA 34 | 20.99 | MDL | exp
+16.11.2026 | DAVIDAN WATER | 39.00 | MDL | exp
+16.11.2026 | MAIB ORIENT DACIA 3 | 44.16 | MDL | exp
+16.11.2026 | MAIB FAR.FAMILIEI DACI | 37.56 | MDL | exp
+15.11.2026 | Yandex Go | 61.30 | MDL | exp
+15.11.2026 | to Vitalie B. | 50.00 | MDL | own out
+15.11.2026 | from Vitalie B. | 50.00 | MDL | own in
+15.11.2026 | to Maria I. | 500.00 | MDL | transfer-out
+15.11.2026 | Yandex Go | 46.20 | MDL | exp
+15.11.2026 | to Vitalie B. | 100.00 | MDL | own out
+15.11.2026 | from Vitalie B. | 100.00 | MDL | own in
+15.11.2026 | TORRO BURGERS | 258.00 | MDL | exp
+14.11.2026 | to Renat L. | 200.00 | MDL | transfer-out
+14.11.2026 | from BC MAIB S.A. Sucursala Constantin Tanase | 1601.00 | MDL | income?
+13.11.2026 | LOCAL | 19.98 | MDL | exp
+13.11.2026 | to Vitalie B. | 16.66 | MDL | own out
+13.11.2026 | from Vitalie B. | 16.66 | MDL | own in
+13.11.2026 | to Vitalie B. | 1.00 | MDL | own out
+13.11.2026 | from Vitalie B. | 1.00 | MDL | own in
+12.11.2026 | BIRIVOFARM SRL | 77.48 | MDL | exp
+12.11.2026 | BONUS | 12.99 | MDL | exp
+12.11.2026 | TOP SWEET BAKERY | 42.00 | MDL | exp
+11.11.2026 | Spotify P491A53299 | 5.49 | USD | exp (99.87 MDL)
+11.11.2026 | DACIA LV SRL | 36.00 | MDL | exp
+11.11.2026 | ROMPETROL PECO 13 | 57.00 | MDL | exp
+11.11.2026 | Hotel at Booking.com | 770.82 | EUR | exp (15687.19 MDL)
+11.11.2026 | to Vitalie B. | 300.00 | MDL | own out
+11.11.2026 | from Vitalie B. | 300.00 | MDL | own in
+10.11.2026 | from Olga M. | 3000.00 | MDL | income
+10.11.2026 | from Olga M. | 12500.00 | MDL | income
+10.11.2026 | LOCAL | 21.98 | MDL | exp
+10.11.2026 | to Maria I. | 400.00 | MDL | transfer-out
+10.11.2026 | from Vitalie B. | 1000.00 | MDL | own in
+10.11.2026 | LOCAL | 12.99 | MDL | exp
+09.11.2026 | Yandex Go | 59.60 | MDL | exp
+08.11.2026 | from Nicoleta D. | 70.00 | MDL | income
+08.11.2026 | DAVIDAN | 42.00 | MDL | exp
+08.11.2026 | PECO 10 | 24.50 | MDL | exp
+07.11.2026 | Yandex Go | 53.30 | MDL | exp
+07.11.2026 | to Vitalie B. | 60.00 | MDL | own out
+07.11.2026 | from Vitalie B. | 60.00 | MDL | own in
+07.11.2026 | BIRIVOFARM SRL | 41.43 | MDL | exp
+07.11.2026 | LINELLA 34 | 20.99 | MDL | exp
+07.11.2026 | TORRO BURGERS | 124.00 | MDL | exp
+06.11.2026 | LOCAL | 12.99 | MDL | exp
+06.11.2026 | to Premier E. | 754.72 | MDL | transfer-out
+05.11.2026 | ANTHROPIC* CLAUDE SUB | 24.00 | USD | exp (436.09 MDL)
+05.11.2026 | from Vitalie B. | 1500.00 | MDL | own in
+05.11.2026 | to Maria I. | 100.00 | MDL | transfer-out
+05.11.2026 | to Maria I. | 200.00 | MDL | transfer-out
+05.11.2026 | from Vitalie B. | 300.00 | MDL | own in
+05.11.2026 | to Vitalie B. | 200000.00 | MDL | own out
+05.11.2026 | New credit issuance | 200000.00 | MDL | loan in
+05.11.2026 | DACIA LV SRL | 16.90 | MDL | exp
+04.11.2026 | LOCAL | 23.98 | MDL | exp
+04.11.2026 | HOLLY NEST | 60.00 | MDL | exp
+04.11.2026 | MAIB APP MOLDCELL | 79.00 | MDL | exp
+04.11.2026 | from Vitalie B. | 200.00 | MDL | own in
+04.11.2026 | MAIB APP MOLDCELL | 82.00 | MDL | exp
+03.11.2026 | MAIB APP ORANGE | 52.00 | MDL | exp
+03.11.2026 | MAIB APP MOLDCELL | 82.00 | MDL | exp
+03.11.2026 | from Vitalie B. | 200.00 | MDL | own in
+02.11.2026 | LOCAL | 12.99 | MDL | exp
+02.11.2026 | DANBUSILA BAKERY | 42.00 | MDL | exp
+02.11.2026 | WWW ANDYS MD | 334.00 | MDL | exp
+02.11.2026 | from Vitalie B. | 300.00 | MDL | own in
+01.11.2026 | LOCAL | 71.97 | MDL | exp
+01.11.2026 | PRODIAFARM SRL | 52.30 | MDL | exp
+31.10.2026 | bolt eu | 22.85 | MDL | exp
+31.10.2026 | to Vitalie B. | 200.00 | MDL | own out
+31.10.2026 | from Vitalie B. | 200.00 | MDL | own in
+31.10.2026 | SPECIALITY COFFEE | 130.00 | MDL | exp
+31.10.2026 | BONUS | 21.98 | MDL | exp
+31.10.2026 | BONUS | 45.16 | MDL | exp
+31.10.2026 | to Vitalie B. | 447.36 | MDL | own out
+31.10.2026 | to Vitalie B. | 447.36 | MDL | own out
+31.10.2026 | from Vitalie B. | 1000.00 | MDL | own in
+30.10.2026 | Tax on interest | 0.10 | MDL | exp
+30.10.2026 | LOCAL | 44.98 | MDL | exp
+30.10.2026 | BONUS | 9.99 | MDL | exp
+30.10.2026 | TASTY KEBAB | 80.00 | MDL | exp
+30.10.2026 | DACIA LV SRL | 15.50 | MDL | exp
+30.10.2026 | to Maria I. | 600.00 | MDL | transfer-out
+30.10.2026 | from Vitalie B. | 1000.00 | MDL | own in
+30.10.2026 | Interest on account balance | 1.62 | MDL | income
+29.10.2026 | DANBUSILA BAKERY | 42.00 | MDL | exp
+28.10.2026 | LOCAL | 85.98 | MDL | exp
+27.10.2026 | LOCAL | 46.97 | MDL | exp
+27.10.2026 | DANBUSILA BAKERY | 42.00 | MDL | exp
+27.10.2026 | RTEC | 7.00 | MDL | exp
+27.10.2026 | to Maria I. | 200.00 | MDL | transfer-out
+26.10.2026 | ATM MAIB REC TEILOR 2 | 350.00 | MDL | cash withdrawal
+26.10.2026 | to Vitalie B. | 350.00 | MDL | own out
+26.10.2026 | from Vitalie B. | 350.00 | MDL | own in
+26.10.2026 | APP FOXSCOOTERS MD | 400.00 | MDL | exp
+26.10.2026 | to Vitalie B. | 400.00 | MDL | own out
+26.10.2026 | from Vitalie B. | 400.00 | MDL | own in
+26.10.2026 | from Vitalie B. | 1000.00 | MDL | own in
+26.10.2026 | bolt eu | 45.18 | MDL | exp (57.00 minus reversed 11.82)
+26.10.2026 | from Vitalie B. | 100.00 | MDL | own in
+26.10.2026 | to Vitalie B. | 100.00 | MDL | own out
+26.10.2026 | to Nichita R. | 100.00 | MDL | transfer-out
+25.10.2026 | KAUFLAND 1240 C (57) | 287.08 | MDL | exp
+25.10.2026 | KAUFLAND 1240 C (57) | 182.25 | MDL | exp
+25.10.2026 | BONUS | 39.79 | MDL | exp
+25.10.2026 | TOP SWEET BAKERY | 42.00 | MDL | exp
+25.10.2026 | Yandex Go | 53.30 | MDL | exp
+25.10.2026 | to Vitalie B. | 47.65 | MDL | own out
+25.10.2026 | from Vitalie B. | 47.65 | MDL | own in
+25.10.2026 | to Marinela R. | 100.00 | MDL | transfer-out
+25.10.2026 | COVOR BAR | 972.02 | MDL | exp
+25.10.2026 | from Vitalie B. | 2000.00 | MDL | own in
+25.10.2026 | Yandex Go | 34.10 | MDL | exp
+25.10.2026 | Yandex Go | 22.10 | MDL | exp
+25.10.2026 | Yandex Go | 80.00 | MDL | exp
+24.10.2026 | from Nicolae C. | 180.00 | MDL | income
+24.10.2026 | MAIB APP MOLDCELL | 82.00 | MDL | exp
+24.10.2026 | MAIB APP ORANGE | 220.00 | MDL | exp
+24.10.2026 | TORRO BURGERS | 206.00 | MDL | exp
+24.10.2026 | TORRO BURGERS | 124.00 | MDL | exp
+22.10.2026 | LOCAL | 19.99 | MDL | exp
+21.10.2026 | LOCAL | 21.99 | MDL | exp
+21.10.2026 | BONUS | 15.99 | MDL | exp
+21.10.2026 | DACIA LV SRL | 15.90 | MDL | exp
+21.10.2026 | Yandex Go | 50.00 | MDL | exp
+21.10.2026 | to Vitalie B. | 50.00 | MDL | own out
+21.10.2026 | from Vitalie B. | 50.00 | MDL | own in
+20.10.2026 | LOCAL | 41.98 | MDL | exp
+20.10.2026 | Yandex Go | 65.90 | MDL | exp
+20.10.2026 | Yandex Go | 60.00 | MDL | exp
+20.10.2026 | to Vitalie B. | 150.00 | MDL | own out
+20.10.2026 | from Vitalie B. | 150.00 | MDL | own in
+19.10.2026 | LOCAL | 18.99 | MDL | exp
+19.10.2026 | LOCAL | 19.98 | MDL | exp
+18.10.2026 | TORRO BURGERS | 124.00 | MDL | exp
+18.10.2026 | SUPERMARKET NR 1 SCIUS | 40.40 | MDL | exp
+17.10.2026 | PECO 10 | 76.00 | MDL | exp
+17.10.2026 | MAIB APP MOLDCELL | 72.00 | MDL | exp
+17.10.2026 | TUCANO | 68.00 | MDL | exp
+17.10.2026 | DACIA LV SRL | 37.00 | MDL | exp
+16.10.2026 | TASTY KEBAB | 80.00 | MDL | exp
+16.10.2026 | LOCAL | 9.99 | MDL | exp
+16.10.2026 | to Renat L. | 200.00 | MDL | transfer-out
+16.10.2026 | COVRIGO | 108.00 | MDL | exp
+16.10.2026 | to Maria I. | 400.00 | MDL | transfer-out
+16.10.2026 | ROMPETROL PECO 13 | 30.00 | MDL | exp
+15.10.2026 | LOCAL | 9.99 | MDL | exp
+15.10.2026 | ERI COFFEE SHOP | 50.00 | MDL | exp
+15.10.2026 | Yandex Go | 31.80 | MDL | reversed (+31.80 refund of the 31.80 below)
+15.10.2026 | Yandex Go | 49.00 | MDL | exp
+15.10.2026 | Yandex Go | 31.80 | MDL | exp
+15.10.2026 | DT Aerobus Paris-Beauv | 1825.51 | MDL | exp (89.70 EUR)
+15.10.2026 | from Olga M. | 1800.00 | MDL | income
+14.10.2026 | Flights on Booking.com | 6211.72 | MDL | exp (340.54 USD)
+14.10.2026 | from Olga M. | 6300.00 | MDL | income
+14.10.2026 | KAUFLAND 1340 CASA 58 | 379.00 | MDL | exp
+14.10.2026 | LINELLA 34 | 26.49 | MDL | exp
+14.10.2026 | from BC MAIB Constantin Tanase | 2000.00 | MDL | income
+13.10.2026 | LINELLA 34 | 12.99 | MDL | exp
+12.10.2026 | LOCAL | 19.98 | MDL | exp
+12.10.2026 | bolt eu | 19.07 | MDL | exp
+12.10.2026 | bolt eu | 29.89 | MDL | exp
+11.10.2026 | from Maria I. | 300.00 | MDL | income
+11.10.2026 | from Vladislav C. | 250.00 | MDL | income
+11.10.2026 | from Vitalie B. | 250.00 | MDL | own in
+09.10.2026 | LOCAL | 9.99 | MDL | exp
+09.10.2026 | BONUS | 12.99 | MDL | exp
+09.10.2026 | BONUS | 12.99 | MDL | exp
+08.10.2026 | DACIA LV SRL | 13.99 | MDL | exp
+07.10.2026 | MAIB APP MOLDCELL | 72.00 | MDL | exp
+07.10.2026 | DACIA LV SRL | 18.50 | MDL | exp
+07.10.2026 | from Vitalie B. | 127.23 | MDL | own in
+07.10.2026 | to Vitalie B. | 127.23 | MDL | own out
+07.10.2026 | from Vitalie B. | 127.23 | MDL | own in
+07.10.2026 | MAIB APP MOLDCELL | 82.00 | MDL | exp
+07.10.2026 | to Vitalie B. | 66.08 | MDL | own out
+07.10.2026 | from Vitalie B. | 66.08 | MDL | own in
+05.10.2026 | ANTHROPIC* CLAUDE SUB | 433.92 | MDL | exp (24.00 USD)
+05.10.2026 | from Vitalie B. | 500.00 | MDL | own in
+05.10.2026 | bolt eu | 10.34 | MDL | exp
+05.10.2026 | DACIA LV SRL | 14.90 | MDL | exp
+05.10.2026 | Yandex Go | 19.40 | MDL | exp
+04.10.2026 | Yandex Go | 80.00 | MDL | exp
+04.10.2026 | bolt eu | 54.89 | MDL | exp (75.18 adjusted to 54.89; +20.29 reversal skipped)
+04.10.2026 | from Vitalie B. | 200.00 | MDL | own in
+04.10.2026 | to Vitalie B. | 200.00 | MDL | own out
+04.10.2026 | from Vitalie B. | 200.00 | MDL | own in
+03.10.2026 | bolt eu | 42.77 | MDL | exp
+03.10.2026 | ERI COFFEE SHOP | 25.00 | MDL | exp
+02.10.2026 | HOLLY NEST | 60.00 | MDL | exp
+02.10.2026 | to Vitalie B. | 67.48 | MDL | own out
+02.10.2026 | from Vitalie B. | 67.48 | MDL | own in
+02.10.2026 | from Vitalie B. | 67.48 | MDL | own in
+02.10.2026 | APP FOXSCOOTERS MD | 200.00 | MDL | exp
+02.10.2026 | to Vitalie B. | 199.35 | MDL | own out
+02.10.2026 | from Vitalie B. | 199.35 | MDL | own in
+02.10.2026 | MAIB APP MOLDCELL | 72.00 | MDL | exp
+02.10.2026 | to Vitalie B. | 447.36 | MDL | own out
+02.10.2026 | to Vitalie B. | 447.60 | MDL | own out
+02.10.2026 | to Premier E. | 797.44 | MDL | transfer-out
+02.10.2026 | from BC MAIB Constantin Tanase | 1500.00 | MDL | income
+01.10.2026 | LOCAL | 12.99 | MDL | exp
+01.10.2026 | MAIB APP MOLDCELL | 12.00 | MDL | exp
+01.10.2026 | MAIB APP MOLDCELL | 202.00 | MDL | exp
+30.09.2026 | LOCAL | 59.96 | MDL | exp
+30.09.2026 | Tax on interest | 0.04 | MDL | exp
+30.09.2026 | bolt eu | 12.07 | MDL | exp
+30.09.2026 | from BC MAIB Constantin Tanase | 677.00 | MDL | income
+30.09.2026 | Interest on account balance | 0.73 | MDL | income
+29.09.2026 | BONUS | 40.54 | MDL | exp
+29.09.2026 | aliexpress | 597.02 | MDL | exp (33.28 USD)
+29.09.2026 | to Vitalie B. | 581.25 | MDL | own out
+29.09.2026 | from Vitalie B. | 581.25 | MDL | own in
+29.09.2026 | from Vitalie B. | 581.15 | MDL | own in
+28.09.2026 | from Maria I. | 200.00 | MDL | income
+28.09.2026 | Yandex Go | 79.90 | MDL | exp
+28.09.2026 | to Vitalie B. | 85.00 | MDL | own out
+28.09.2026 | from Vitalie B. | 85.00 | MDL | own in
+28.09.2026 | DACIA LV SRL | 14.90 | MDL | exp
+28.09.2026 | from Vitalie B. | 100.00 | MDL | own in
+27.09.2026 | www letz md | 84.25 | MDL | exp
+27.09.2026 | Yandex Go | 22.00 | MDL | reversed (+22.00 refund)
+26.09.2026 | DAVIDAN | 42.00 | MDL | exp
+26.09.2026 | DACIA LV SRL | 13.90 | MDL | exp
+25.09.2026 | LOCAL | 59.99 | MDL | exp
+25.09.2026 | HOLLY NEST | 40.00 | MDL | exp
+25.09.2026 | TASTY KEBAB | 70.00 | MDL | exp
+25.09.2026 | from Maria I. | 100.00 | MDL | income
+25.09.2026 | TASTY KEBAB | 100.00 | MDL | exp
+25.09.2026 | Spotify P474609782 | 98.87 | MDL | exp (5.49 USD)
+25.09.2026 | REMY | 90.00 | MDL | exp
+25.09.2026 | DACIA LV SRL | 33.00 | MDL | exp
+25.09.2026 | to Primael sperentis kpechehoue B. | 32.00 | MDL | transfer-out
+24.09.2026 | HOLLY NEST | 50.00 | MDL | exp
+24.09.2026 | LOCAL | 24.99 | MDL | exp
+24.09.2026 | MAIB APP MOLDCELL | 72.00 | MDL | exp
+24.09.2026 | to Vitalie B. | 708.00 | MDL | own out
+24.09.2026 | from Vitalie B. | 708.00 | MDL | own in
+24.09.2026 | Temu.com | 43.00 | MDL | exp
+24.09.2026 | Temu.com | 25.00 | MDL | exp
+24.09.2026 | MAIB APP ORANGE | 224.00 | MDL | exp
+24.09.2026 | from Vitalie B. | 1000.00 | MDL | own in
+22.09.2026 | to Arina M. | 10.00 | MDL | transfer-out
+21.09.2026 | LOCAL | 15.99 | MDL | exp
+21.09.2026 | HOLLY NEST | 70.00 | MDL | exp
+21.09.2026 | RTEC | 7.00 | MDL | exp
+20.09.2026 | KAUFLAND 1340 CASA 20 | 48.75 | MDL | exp
+20.09.2026 | DEFACTO MALLDOVA POS3 | 198.00 | MDL | exp
+20.09.2026 | CRAFTI DECEBAL | 41.90 | MDL | exp
+20.09.2026 | ATM MAIB REC DECEBAL | 400.00 | MDL | cash in (+400)
+20.09.2026 | APP FOXSCOOTERS MD | 200.00 | MDL | exp
+20.09.2026 | to Vitalie B. | 101.05 | MDL | own out
+20.09.2026 | from Vitalie B. | 101.05 | MDL | own in
+20.09.2026 | from Vitalie B. | 101.05 | MDL | own in
+20.09.2026 | to Vitalie B. | 92.00 | MDL | own out
+20.09.2026 | from Vitalie B. | 92.00 | MDL | own in

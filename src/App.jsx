@@ -343,8 +343,7 @@ function Edit({ ctx }) {
         <div className="ecard ehero">
           <span className="sq big" style={{ '--cc': isX ? '#3D9BFF' : cat?.color }}>{isX ? <ArrowLeftRight size={26} /> : <Ico icon={cat?.icon} size={26} />}</span>
           <div className="eh"><small>{isX ? 'Перевод' : cat?.name} · {acc?.name}</small>
-            <input className={'eamt ' + t.type} type="number" step="any" inputMode="decimal" value={v.amount} onChange={set('amount')} /></div>
-          <em>{acc?.currency}</em>
+            <div className="eamtw"><i className={t.type}>{t.type === 'expense' ? '−' : t.type === 'income' ? '+' : ''}</i><input className="eamt" type="number" step="any" inputMode="decimal" value={v.amount} onChange={set('amount')} style={{ width: `${Math.max(1, v.amount.length) + 0.3}ch` }} /><em>{acc?.currency}</em></div></div>
         </div>
         {!isX && <div className="ecard">
           <div className="lab">Категория</div>
@@ -359,9 +358,9 @@ function Edit({ ctx }) {
             <label className="erow2">Зачислено<input type="number" step="any" inputMode="decimal" value={v.toAmount} onChange={set('toAmount')} /></label></>}
         </div>
         <div className="ecard edt">
-          <label className="chip"><CalendarDays size={16} /><input type="date" value={v.date} onChange={set('date')} /></label>
-          <label className="chip"><Clock size={16} /><input type="time" value={v.time} onChange={set('time')} /></label>
-          <button className="chip" onClick={yest}>−1 день</button>
+          <label className="chip"><CalendarDays size={16} />{v.date ? new Date(`${v.date}T12:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '') : 'Дата'}<input type="date" value={v.date} onChange={set('date')} /></label>
+          <label className="chip"><Clock size={16} />{v.time || '—:—'}<input type="time" value={v.time} onChange={set('time')} /></label>
+          <button className="chip" onClick={yest}>Вчера</button>
         </div>
         <div className="ecard"><input className="enote" placeholder="Заметка" value={v.note} onChange={set('note')} /></div>
         {(rmsg || rimg) && <div className="ecard ercpt">{rmsg && <small>{rmsg}</small>}{rimg && <a href={rimg} target="_blank" rel="noreferrer"><img src={rimg} alt="Чек" /></a>}</div>}

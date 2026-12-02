@@ -225,12 +225,12 @@ html{-webkit-text-size-adjust:100%}input,select{font-size:16px}
 .ehero{display:flex;align-items:center;gap:12px;padding:14px}
 .ehero .eh{flex:1;min-width:0}.ehero small{color:var(--sub);font-size:12px}.ehero em{font-style:normal;color:var(--sub);font-size:15px;align-self:flex-end;margin-bottom:8px}
 .eamt{width:100%;background:none;border:0;outline:0;font:inherit;font-size:34px;font-weight:300;letter-spacing:-.5px;color:var(--exp);padding:0}.eamt.income{color:var(--inc)}.eamt.transfer{color:#5aa9ff}
-.ecat{display:flex;align-items:center;gap:12px;width:100%;color:var(--text);font-size:16px;text-align:left}.ecat b{flex:1;font-weight:500}.ecat svg.flip{transform:rotate(180deg)}.ecat svg{transition:transform .25s;color:var(--sub)}
+.ecat{display:flex;align-items:center;gap:12px;width:100%;color:var(--text);font-size:16px;text-align:left}.ecat b{flex:1;font-weight:500}.ecat svg.flip{transform:rotate(180deg)}.ecat>svg{transition:transform .25s;color:var(--sub)}
 .egrid{padding:14px 0 2px!important}.egrid button.on span{outline:2px solid var(--text);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:18px;background:var(--panel);color:var(--text);font-size:14px;transition:transform .2s var(--spring,ease-out),background .2s}
 .chip.on{background:#3D9BFF;color:#fff}.chip:active{transform:scale(.94)}
-.edt{display:flex;gap:8px;flex-wrap:wrap}.edt .chip{flex:1;justify-content:center}.edt input{background:none;border:0;color:var(--text);font:inherit;font-size:14px;min-width:0;color-scheme:dark}
+.edt{display:flex;gap:8px}.edt .chip{flex:1;justify-content:center;position:relative;white-space:nowrap;padding:10px 8px}.edt input{position:absolute;inset:0;opacity:0;width:100%;height:100%;-webkit-appearance:none;appearance:none}
 :root[data-theme=light] .edt input{color-scheme:light}
 .enote{width:100%;background:var(--panel);border:0;outline:0;border-radius:10px;padding:10px 12px;color:var(--text);font:inherit;font-size:16px}
 .edit .ecard:has(.enote){padding:8px}
@@ -243,3 +243,8 @@ html{-webkit-text-size-adjust:100%}input,select{font-size:16px}
 .cols{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.cols button{width:30px;height:30px;border-radius:50%;transition:transform .2s}.cols button.on{outline:2px solid var(--text);outline-offset:3px;transform:scale(1.08)}
 .icos{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;max-height:190px;overflow-y:auto;margin-bottom:8px}.icos button{aspect-ratio:1;border-radius:10px;background:var(--panel);color:var(--sub);display:flex;align-items:center;justify-content:center}.icos button.on{background:var(--text);color:var(--bg)}
 .ceditor .ed{color:#5aa9ff}.ceditor .del{color:#ff6b61}
+
+.edit .chip{border:0;margin-top:0}
+.eamtw{display:flex;align-items:baseline;gap:6px}.eamtw i{font-style:normal;font-size:34px;font-weight:300;color:var(--exp)}.eamtw i.income{color:var(--inc)}
+.eamtw .eamt{width:auto;max-width:100%;color:var(--text)}.eamtw em{font-style:normal;color:var(--sub);font-size:17px;font-weight:400}
+.ehero .eamtw em{margin:0;align-self:auto}
