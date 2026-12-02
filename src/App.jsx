@@ -170,10 +170,16 @@ function Entry({ ctx, type }) {
   const accOf = (id) => s.accounts.find((a) => a.id === id)
   const catOf = (id) => s.categories.find((c) => c.id === id)
   const onInput = (e) => setExpr(e.target.value.replace(/,/g, '.').replace(/\*/g, '×').replace(/\//g, '÷').replace(/[^0-9.+\-−×÷]/g, ''))
+  const monthDays = useMemo(() => {
+    const from = today - 29 * 864e5, set = new Set()
+    s.transactions.forEach((t) => { if (t.type === type && t.ts >= from && t.ts < today) set.add(startOfDay(t.ts).getTime()) })
+    return [...set].sort((a, b) => b - a)
+  }, [s.transactions, type, today])
+  const monthSum = s.transactions.filter((t) => t.type === type && t.ts >= today - 29 * 864e5 && !(catOf(t.categoryId)?.name || '').startsWith('Транзит')).reduce((x, t) => x + t.amount, 0)
   const day = (k, label) => {
     const items = dayItems(k), sum = items.reduce((x, t) => x + t.amount, 0)
     return (
-      <>
+      <React.Fragment key={k}>
         <div className="dayhdr">{label} · <b>{fmt(sum, MDL)}</b></div>
         {items.map((t, i) => {
           const c = catOf(t.categoryId), a = accOf(t.accountId), isOpen = open === t.id
@@ -191,7 +197,7 @@ function Entry({ ctx, type }) {
           )
         })}
         {!items.length && <p className="empty">Нет операций</p>}
-      </>
+      </React.Fragment>
     )
   }
   const pick = async (e) => {
@@ -239,8 +245,9 @@ function Entry({ ctx, type }) {
             <button style={{ '--i': 7 }} onClick={() => { setQ(''); setSheet('search') }}><span className="nt"><Search size={22} /></span>Поиск</button>
           </div>
         )}
+        <div className="dayhdr month">За 30 дней · <b>{fmt(monthSum, MDL)}</b></div>
         {day(today, `${word} сегодня`)}
-        {day(today - 864e5, `${word} вчера`)}
+        {monthDays.map((k) => day(k, k === today - 864e5 ? `${word} вчера` : new Date(k).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'short' })))}
         <button className="histlink" onClick={() => ctx.setRoute('feed')}>История</button>
       </div>
       {done > 0 && <div key={done} className="saved"><Check size={34} strokeWidth={2.6} /></div>}
