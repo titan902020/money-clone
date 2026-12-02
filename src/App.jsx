@@ -13,7 +13,10 @@ const isTr = (s, t) => /^транзит/i.test(s.categories.find((x) => x.id ===
 const NEED = /^(продукты|дом|usm|транспорт|связь|аптека|здоровье|бензин|машина|кредит|налог|переводы|коммунал)/i
 const bucketOf = (s, c) => (s.buckets || {})[c.id] || (NEED.test(c.name) ? 'need' : 'want')
 const withTransit = (d) => { const cs = [...(d.categories || [])]; for (const type of ['expense', 'income']) if (!cs.some((c) => c.name === 'Транзит' && c.type === type)) cs.push({ id: 'tr-' + type, name: 'Транзит', icon: '🔁', color: '#9e9e9e', type }); return cs }
-const migrate = (d) => { const b = seed(); return { ...b, ...d, categories: withTransit(d), accounts: (d.accounts || b.accounts).map((a) => ({ ...a, archived: !!a.archived })), rates: { ...b.rates, ...(d.rates || {}), MDL: 1 }, theme: d.theme || b.theme } }
+// Imported/added-without-time operations sit at exactly 12:00:00.000 → mark them so the UI shows «--:--».
+const noon = (ts) => { const d = new Date(ts); return d.getHours() === 12 && !d.getMinutes() && !d.getSeconds() && !d.getMilliseconds() }
+const tm = (t) => t.noTime ? '--:--' : hm(t.ts)
+const migrate = (d) => { const b = seed(); return { ...b, ...d, transactions: (d.transactions || []).map((t) => t.noTime === undefined && noon(t.ts) ? { ...t, noTime: true } : t), categories: withTransit(d), accounts: (d.accounts || b.accounts).map((a) => ({ ...a, archived: !!a.archived })), rates: { ...b.rates, ...(d.rates || {}), MDL: 1 }, theme: d.theme || b.theme } }
 
 function applyRecurring(s) {
   const now = new Date(); const cur = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`
@@ -169,7 +172,7 @@ function Entry({ ctx, type }) {
                   <button onClick={() => confirm('Удалить операцию?') && up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) }))} title="Удалить">🗑</button>
                 </div>}
               </div>
-              <div className="rt"><b className={type}>{fmt(t.amount, a?.currency)}</b><small>{hm(t.ts)}</small></div>
+              <div className="rt"><b className={type}>{fmt(t.amount, a?.currency)}</b><small>{tm(t)}</small></div>
             </div>
           )
         })}
@@ -247,7 +250,7 @@ function Edit({ ctx }) {
   const back = edit?.back || 'expense'
   const BL = { expense: 'Расходы', income: 'Доходы', feed: 'Лента', accounts: 'Счета' }
   const d0 = t ? new Date(t.ts) : new Date()
-  const [v, setV] = useState(() => t ? { acc: t.accountId, from: t.fromAccountId, to: t.toAccountId, cat: t.categoryId, amount: String(t.amount), toAmount: String(t.toAmount ?? ''), date: `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`, time: `${pad(d0.getHours())}:${pad(d0.getMinutes())}`, note: t.note || '' } : {})
+  const [v, setV] = useState(() => t ? { acc: t.accountId, from: t.fromAccountId, to: t.toAccountId, cat: t.categoryId, amount: String(t.amount), toAmount: String(t.toAmount ?? ''), date: `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`, time: t.noTime ? '' : `${pad(d0.getHours())}:${pad(d0.getMinutes())}`, note: t.note || '' } : {})
   useEffect(() => { if (!t) setRoute(back) }, [t])
   const [rimg, setRimg] = useState(null), [rmsg, setRmsg] = useState('')
   useEffect(() => { if (t?.receipt) getReceipt(getToken(), t.id).then(setRimg).catch(() => setRmsg('Не удалось загрузить фото')) }, [t?.id, t?.receipt])
@@ -259,10 +262,10 @@ function Edit({ ctx }) {
   const done = () => {
     const amount = +v.amount
     if (!(amount > 0)) return alert('Введите сумму больше 0')
-    const ts = new Date(`${v.date}T${v.time || '00:00'}`).getTime() || t.ts
+    const ts = new Date(`${v.date}T${v.time || '12:00'}`).getTime() || t.ts, noTime = !v.time
     up((p) => ({ transactions: p.transactions.map((x) => x.id !== t.id ? x : isX
-      ? { ...x, fromAccountId: v.from, toAccountId: v.to, amount, toAmount: +v.toAmount > 0 ? +v.toAmount : amount, ts, note: v.note }
-      : { ...x, accountId: v.acc, categoryId: v.cat, amount, ts, note: v.note }) }))
+      ? { ...x, fromAccountId: v.from, toAccountId: v.to, amount, toAmount: +v.toAmount > 0 ? +v.toAmount : amount, ts, noTime, note: v.note }
+      : { ...x, accountId: v.acc, categoryId: v.cat, amount, ts, noTime, note: v.note }) }))
     setRoute(back)
   }
   const attach = async (e) => {
@@ -579,7 +582,7 @@ function Feed({ ctx }) {
             return (
               <div key={t.id} className="mf-row" onClick={() => ctx.openEdit(t.id)}>
                 <span className="mf-ic">{xf ? <ArrowLeftRight size={22} strokeWidth={1.75} /> : <Ico icon={c?.icon} />}</span>
-                <div className="mf-mid"><div>{xf ? `${a?.name} → ${ta?.name}` : c?.name || t.note}</div><small>{dstr(t.ts)}{t.note && !xf ? ' · ' + t.note : ''}{' · '}{xf ? hm(t.ts) : a?.name}</small></div>
+                <div className="mf-mid"><div>{xf ? `${a?.name} → ${ta?.name}` : c?.name || t.note}</div><small>{dstr(t.ts)}{t.note && !xf ? ' · ' + t.note : ''}{' · '}{xf ? tm(t) : a?.name}</small></div>
                 <div className={'mf-am ' + (t.type === 'income' ? 'income' : '')}>{t.type === 'income' ? '+' : xf ? '' : '−'}{new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(t.amount)}<small>{a?.currency}</small></div>
               </div>
             )
@@ -614,7 +617,7 @@ function Feed({ ctx }) {
                     <div key={t.id} className="row" onClick={() => ctx.openEdit(t.id)}>
                       <span className="ic">⇄</span>
                       <div className="mid"><div>Перевод</div><small>{fa?.name} → {ta?.name}{t.note && <u> {t.note}</u>}</small></div>
-                      <div className="rt"><b className="xfer">{fmt(t.amount, fa?.currency)}{fa?.currency !== ta?.currency && ` → ${fmt(t.toAmount ?? t.amount, ta?.currency)}`}</b><small>{hm(t.ts)}</small></div>
+                      <div className="rt"><b className="xfer">{fmt(t.amount, fa?.currency)}{fa?.currency !== ta?.currency && ` → ${fmt(t.toAmount ?? t.amount, ta?.currency)}`}</b><small>{tm(t)}</small></div>
                     </div>
                   )
                 }
@@ -623,7 +626,7 @@ function Feed({ ctx }) {
                   <div key={t.id} className="row" onClick={() => ctx.openEdit(t.id)}>
                     <span className="ic"><Ico icon={c?.icon} /></span>
                     <div className="mid"><div>{c?.name}</div><small>{a?.name}{t.note && <u> {t.note}</u>}</small></div>
-                    <div className="rt"><b className={t.type}>{t.type === 'income' ? '' : '−'}{fmt(t.amount, a?.currency)}</b><small>{hm(t.ts)}</small></div>
+                    <div className="rt"><b className={t.type}>{t.type === 'income' ? '' : '−'}{fmt(t.amount, a?.currency)}</b><small>{tm(t)}</small></div>
                   </div>
                 )
               })}
@@ -666,7 +669,7 @@ function Accounts({ ctx }) {
           {xfers.map((t) => { const fa = accOf(t.fromAccountId), ta = accOf(t.toAccountId); return (
             <div key={t.id} className="row" onClick={() => confirm('Удалить перевод?') && up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) }))}>
               <span className="ic">⇄</span>
-              <div className="mid"><div>{fa?.name} → {ta?.name}</div><small>{new Date(t.ts).toLocaleDateString('ru-RU')} {hm(t.ts)}{t.note && <u> {t.note}</u>}</small></div>
+              <div className="mid"><div>{fa?.name} → {ta?.name}</div><small>{new Date(t.ts).toLocaleDateString('ru-RU')} {tm(t)}{t.note && <u> {t.note}</u>}</small></div>
               <div className="rt"><b className="xfer">{fmt(t.amount, fa?.currency)}{fa?.currency !== ta?.currency && ` → ${fmt(t.toAmount ?? t.amount, ta?.currency)}`}</b></div>
             </div>) })}
           {!xfers.length && <p className="empty">Переводов пока нет</p>}
