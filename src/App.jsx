@@ -120,6 +120,19 @@ function balances(s) {
 const toBase = (s, amt, cur) => amt * (s.rates[cur] || 1)
 const MDL = 'MDL'
 
+// Number that rolls from its previous value to the new one.
+function Count({ v, cur }) {
+  const [x, setX] = useState(v), prev = useRef(v)
+  useEffect(() => {
+    const a = prev.current, b = v; prev.current = v
+    if (a === b || a == null || document.hidden) { setX(b); return }
+    let raf, t0 = performance.now()
+    const step = (now) => { const k = Math.min(1, (now - t0) / 600), e = 1 - Math.pow(1 - k, 3); setX(a + (b - a) * e); if (k < 1) raf = requestAnimationFrame(step) }
+    raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf)
+  }, [v])
+  return <>{fmt(x, cur)}</>
+}
+
 function Entry({ ctx, type }) {
   const { s, up, setModal, openEdit } = ctx
   const act = s.accounts.filter((a) => !a.archived)
@@ -128,6 +141,7 @@ function Entry({ ctx, type }) {
   const [sheet, setSheet] = useState(null) // 'all' | 'search'
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
+  const [fresh, setFresh] = useState(null), [done, setDone] = useState(0)
   const [rcp, setRcp] = useState(null), [scan, setScan] = useState(''), rtxt = useRef('')
   const inp = useRef(null), pull = useRef(null)
   const bal = useMemo(() => balances(s), [s])
@@ -143,7 +157,8 @@ function Entry({ ctx, type }) {
     const id = uid()
     up((p) => ({ transactions: [...p.transactions, { id, type, accountId: accSel.id, categoryId: catId, amount: total, ts: Date.now(), note: '', ...(rcp ? { receipt: true } : {}) }] }))
     if (rcp) putReceipt(getToken(), id, rcp).then(() => rtxt.current && putReceiptText(getToken(), id, rtxt.current)).catch(() => alert('Чек не загрузился, операция сохранена. Прикрепите чек позже в «Изменить».'))
-    setExpr(''); setSheet(null); setQ(''); setRcp(null)
+    setExpr(''); setSheet(null); setQ(''); setRcp(null); setFresh(id); setDone((n) => n + 1)
+    navigator.vibrate?.(12)
   }
   const addCat = () => setModal({
     title: 'Новая категория',
@@ -155,16 +170,16 @@ function Entry({ ctx, type }) {
   const accOf = (id) => s.accounts.find((a) => a.id === id)
   const catOf = (id) => s.categories.find((c) => c.id === id)
   const onInput = (e) => setExpr(e.target.value.replace(/,/g, '.').replace(/\*/g, '×').replace(/\//g, '÷').replace(/[^0-9.+\-−×÷]/g, ''))
-  const Day = ({ k, label }) => {
+  const day = (k, label) => {
     const items = dayItems(k), sum = items.reduce((x, t) => x + t.amount, 0)
     return (
       <>
-        <div className="dayhdr">{label}: <b>{fmt(sum, MDL)}</b></div>
-        {items.map((t) => {
+        <div className="dayhdr">{label} · <b>{fmt(sum, MDL)}</b></div>
+        {items.map((t, i) => {
           const c = catOf(t.categoryId), a = accOf(t.accountId), isOpen = open === t.id
           return (
-            <div key={t.id} className="row opr" onClick={() => (isOpen ? openEdit(t.id) : setOpen(t.id))}>
-              <span className="ic"><Ico icon={c?.icon} /></span>
+            <div key={t.id} className={'row opr' + (t.id === fresh ? ' fresh' : '')} style={{ '--i': i }} onClick={() => (isOpen ? openEdit(t.id) : setOpen(t.id))}>
+              <span className="ic" style={{ '--cc': c?.color }}><Ico icon={c?.icon} size={20} /></span>
               <div className="mid"><div>{c?.name}</div>{isOpen ? <span className="chip">{a?.name}</span> : <small>{a?.name}{t.note && <u> {t.note}</u>}</small>}
                 {isOpen && <div className="acts" onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => openEdit(t.id)} title="Изменить" className="ed"><Pencil size={22} strokeWidth={1.9} /></button>
@@ -197,11 +212,12 @@ function Entry({ ctx, type }) {
   return (
     <>
       <Header title={type === 'expense' ? 'Расходы' : 'Доходы'} ctx={ctx} left={<button className="lnk" onClick={() => ctx.cycleTheme()} title="Тема"><Sun size={22} /></button>} right={<button className="lnk" onClick={() => ctx.setRoute('report')} title="Отчёт"><PieChart size={22} /></button>} />
-      <div className="scroll"
+      <div className="scroll entry"
         onTouchStart={(e) => { pull.current = e.currentTarget.scrollTop <= 0 ? e.touches[0].clientY : null }}
         onTouchEnd={(e) => { const y0 = pull.current; pull.current = null; if (y0 != null && e.changedTouches[0].clientY - y0 > 60) inp.current?.focus() }}>
+        <div className="amtcap">Сумма{accSel ? ' · ' + accSel.currency : ''}</div>
         <div className={'amt ' + type}>
-          <input ref={inp} value={expr} onChange={onInput} placeholder="Введите сумму" inputMode="decimal" enterKeyHint="done" />
+          <input ref={inp} value={expr} onChange={onInput} placeholder="0" inputMode="decimal" enterKeyHint="done" />
           {expr && <button onClick={() => setExpr('')} aria-label="Очистить"><X size={20} /></button>}
         </div>
         <div className="scanrow"><label className="scanbtn"><Camera size={18} /> Чек<input type="file" accept="image/*" capture="environment" onChange={pick} hidden /></label>{rcp && <span className="rdy"><Check size={16} /> фото прикреплено <button className="lnk" onClick={() => { setRcp(null); setScan('') }}><X size={16} /></button></span>}</div>
@@ -212,21 +228,22 @@ function Entry({ ctx, type }) {
         <div className="tiles">
           {act.map((a) => (
             <button key={a.id} className={'tile' + (a.id === accSel?.id ? ' on' : '')} onClick={() => setAcc(a.id)}>
-              <span>{a.name}</span><b>{fmt(bal[a.id], a.currency)}</b>
+              <span>{a.name}</span><b><Count v={bal[a.id]} cur={a.currency} /></b>
             </button>
           ))}
         </div>
         {total > 0 && (
           <div className="cgrid4">
-            <button onClick={() => setSheet('all')}><span><LayoutGrid size={22} /></span>Все категории</button>
-            <button onClick={() => { setQ(''); setSheet('search') }}><span><Search size={22} /></span>Быстрый поиск</button>
-            {tiles.map((c) => <button key={c.id} onClick={() => save(c.id)}><span><Ico icon={c.icon} size={26} /></span>{c.name}</button>)}
+            {tiles.map((c, i) => <button key={c.id} style={{ '--i': i }} onClick={() => save(c.id)}><span style={{ '--cc': c.color }}><Ico icon={c.icon} size={24} /></span>{c.name}</button>)}
+            <button style={{ '--i': 6 }} onClick={() => setSheet('all')}><span className="nt"><LayoutGrid size={22} /></span>Все</button>
+            <button style={{ '--i': 7 }} onClick={() => { setQ(''); setSheet('search') }}><span className="nt"><Search size={22} /></span>Поиск</button>
           </div>
         )}
-        <Day k={today} label={`${word} сегодня`} />
-        <Day k={today - 864e5} label={`${word} вчера`} />
+        {day(today, `${word} сегодня`)}
+        {day(today - 864e5, `${word} вчера`)}
         <button className="histlink" onClick={() => ctx.setRoute('feed')}>История</button>
       </div>
+      {done > 0 && <div key={done} className="saved"><Check size={34} strokeWidth={2.6} /></div>}
       {sheet && (
         <div className="sheet" onClick={() => setSheet(null)}>
           <div onClick={(e) => e.stopPropagation()}>
