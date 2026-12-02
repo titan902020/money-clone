@@ -886,7 +886,7 @@ export default function App() {
     if (d.auth && unlocked.current) localStorage.setItem(SESS, sessOf(d.auth))
     setPhase(!d.auth ? 'setup' : localStorage.getItem(SESS) === sessOf(d.auth) ? 'app' : 'login')
   }
-  const [vault, setVault] = useState(null), [manual, setManual] = useState(false), unlocked = useRef(false)
+  const [vault, setVault] = useState(null), [manual, setManual] = useState(false), unlocked = useRef(true)
   const connect = async (token) => {
     setErr('')
     try {
@@ -915,7 +915,7 @@ export default function App() {
     }
     document.addEventListener('visibilitychange', onVis); return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
-  const logout = () => { localStorage.removeItem(SESS); setF({ ...f, pw: '', pw2: '' }); setPhase('login') }
+  const logout = () => { clearToken(); localStorage.removeItem(SESS); setF({ ...f, pw: '', pw2: '' }); setPhase('connect') }
   const disconnect = () => { clearToken(); localStorage.removeItem(SESS); localStorage.removeItem(CACHE); setS(null); setPhase('connect') }
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
