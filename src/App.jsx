@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Ico, { ICONS, ICON_LABELS } from './icons.jsx'
 import { loadVault, openVault } from './vault.js'
-import { Pencil, Trash2, Sun, X, Camera, Check, Bell, LayoutGrid, Sparkles, Target, CreditCard, Repeat, Upload, Settings as SettingsIcon, Cloud, CloudOff, Lock, Moon, Unplug, RotateCcw, PiggyBank, Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
+import { Tag, Copy, CalendarDays, Clock, Pencil, Trash2, Sun, X, Camera, Check, Bell, LayoutGrid, Sparkles, Target, CreditCard, Repeat, Upload, Settings as SettingsIcon, Cloud, CloudOff, Lock, Moon, Unplug, RotateCcw, PiggyBank, Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
 import { seed } from './seed.js'
 import { pull, push, getToken, setToken, clearToken, putReceipt, putReceiptText, getReceipt } from './sync.js'
 import { shrink, ocr } from './receipt.js'
@@ -76,6 +76,7 @@ function Main({ s, setS, sync, onLogout, onDisconnect }) {
       {route === 'accounts' && <Accounts ctx={ctx} />}
       {route === 'feed' && <Feed ctx={ctx} />}
       {route === 'edit' && <Edit ctx={ctx} />}
+      {route === 'cats' && <Cats ctx={ctx} />}
       {route === 'loans' && <Loans ctx={ctx} />}
       {route === 'recurring' && <Recurring ctx={ctx} />}
       {route === 'settings' && <Settings ctx={ctx} />}
@@ -330,27 +331,96 @@ function Edit({ ctx }) {
     } catch { setRmsg('Не удалось сохранить чек (нужен интернет)') }
   }
   const del = () => confirm('Удалить операцию?') && (up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) })), setRoute(back))
+  const [pick, setPick] = useState(false)
+  const repeat = () => { const id = uid(); up((p) => ({ transactions: [...p.transactions, { ...t, id, ts: Date.now(), noTime: false, receipt: undefined }] })); setRoute(back) }
+  const yest = () => { const d = new Date(`${v.date}T12:00`); d.setDate(d.getDate() - 1); setV({ ...v, date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }) }
+  const cat = cats.find((c) => c.id === v.cat), acc = s.accounts.find((a) => a.id === (isX ? v.from : v.acc))
+  const chips = (k) => <div className="chips">{s.accounts.filter((a) => !a.archived || a.id === v[k]).map((a) => <button key={a.id} className={'chip' + (v[k] === a.id ? ' on' : '')} onClick={() => setV({ ...v, [k]: a.id })}>{a.name}</button>)}</div>
   return (
     <>
       <Header title="Изменение" ctx={ctx} left={<button className="lnk" onClick={() => setRoute(back)}>‹ {BL[back] || 'Назад'}</button>} right={<button className="lnk" onClick={done}>Готово</button>} />
-      <div className="scroll">
-        <div className="grp">
-          {isX ? <>
-            <label className="frow">Откуда{accSel('from')}</label>
-            <label className="frow">Куда{accSel('to')}</label>
-          </> : <>
-            <label className="frow">Счёт{accSel('acc')}</label>
-            <label className="frow">Категория<select value={v.cat} onChange={set('cat')}>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          </>}
-          <label className="frow">Сумма<input type="number" step="any" inputMode="decimal" value={v.amount} onChange={set('amount')} /></label>
-          {isX && <label className="frow">Зачислено<input type="number" step="any" inputMode="decimal" value={v.toAmount} onChange={set('toAmount')} /></label>}
-          <label className="frow">Дата<input type="date" value={v.date} onChange={set('date')} /></label>
-          <label className="frow">Время<input type="time" value={v.time} onChange={set('time')} /></label>
-          <label className="frow">Заметка<input value={v.note} onChange={set('note')} /></label>
+      <div className="scroll entry edit">
+        <div className="ecard ehero">
+          <span className="sq big" style={{ '--cc': isX ? '#3D9BFF' : cat?.color }}>{isX ? <ArrowLeftRight size={26} /> : <Ico icon={cat?.icon} size={26} />}</span>
+          <div className="eh"><small>{isX ? 'Перевод' : cat?.name} · {acc?.name}</small>
+            <input className={'eamt ' + t.type} type="number" step="any" inputMode="decimal" value={v.amount} onChange={set('amount')} /></div>
+          <em>{acc?.currency}</em>
         </div>
-        {!isX && <div className="grp rcpt"><label className="scanbtn wide"><Camera size={18} /> {t.receipt ? 'Заменить чек' : 'Прикрепить чек'}<input type="file" accept="image/*" onChange={attach} hidden /></label>{rmsg && <small>{rmsg}</small>}{rimg && <a href={rimg} target="_blank" rel="noreferrer"><img src={rimg} alt="Чек" /></a>}</div>}
-        <div className="grp"><button className="delbtn" onClick={del}>Удалить {isX ? 'перевод' : t.type === 'income' ? 'доход' : 'расход'}…</button></div>
+        {!isX && <div className="ecard">
+          <div className="lab">Категория</div>
+          <button className="ecat" onClick={() => setPick(!pick)}><span className="sq" style={{ '--cc': cat?.color }}><Ico icon={cat?.icon} size={20} /></span><b>{cat?.name || 'Выберите'}</b><ChevronDown size={18} className={pick ? 'flip' : ''} /></button>
+          {pick && <div className="cgrid4 egrid">
+            {cats.map((c, i) => <button key={c.id} style={{ '--i': i }} className={c.id === v.cat ? 'on' : ''} onClick={() => { setV({ ...v, cat: c.id }); setPick(false) }}><span style={{ '--cc': c.color }}><Ico icon={c.icon} size={22} /></span>{c.name}</button>)}
+            <button onClick={() => setRoute('cats')}><span className="nt"><SlidersHorizontal size={20} /></span>Настроить</button>
+          </div>}
+        </div>}
+        <div className="ecard"><div className="lab">{isX ? 'Откуда' : 'Счёт'}</div>{chips(isX ? 'from' : 'acc')}
+          {isX && <><div className="lab" style={{ marginTop: 10 }}>Куда</div>{chips('to')}
+            <label className="erow2">Зачислено<input type="number" step="any" inputMode="decimal" value={v.toAmount} onChange={set('toAmount')} /></label></>}
+        </div>
+        <div className="ecard edt">
+          <label className="chip"><CalendarDays size={16} /><input type="date" value={v.date} onChange={set('date')} /></label>
+          <label className="chip"><Clock size={16} /><input type="time" value={v.time} onChange={set('time')} /></label>
+          <button className="chip" onClick={yest}>−1 день</button>
+        </div>
+        <div className="ecard"><input className="enote" placeholder="Заметка" value={v.note} onChange={set('note')} /></div>
+        {(rmsg || rimg) && <div className="ecard ercpt">{rmsg && <small>{rmsg}</small>}{rimg && <a href={rimg} target="_blank" rel="noreferrer"><img src={rimg} alt="Чек" /></a>}</div>}
+        <div className="acts eacts">
+          {!isX && <label className="rc"><ReceiptText size={18} /> {t.receipt ? 'Заменить' : 'Чек'}<input type="file" accept="image/*" onChange={attach} hidden /></label>}
+          {!isX && <button className="ed" onClick={repeat}><Copy size={18} /> Повторить</button>}
+          <button className="del" onClick={del}><Trash2 size={18} /> Удалить</button>
+        </div>
       </div>
+    </>
+  )
+}
+
+function Cats({ ctx }) {
+  const { s, up } = ctx
+  const [type, setType] = useState('expense'), [ed, setEd] = useState(null), [moveTo, setMoveTo] = useState('')
+  const list = s.categories.filter((c) => c.type === type)
+  const used = (id) => s.transactions.filter((t) => t.categoryId === id).length
+  const open = (c) => { setMoveTo(''); setEd(c ? { ...c } : { id: null, name: '', icon: '🛒', color: PALETTE[s.categories.length % PALETTE.length], type }) }
+  const save = () => {
+    if (!ed.name.trim()) return alert('Введите название')
+    const c = { ...ed, name: ed.name.trim() }
+    up((p) => ({ categories: c.id ? p.categories.map((x) => x.id === c.id ? c : x) : [...p.categories, { ...c, id: uid() }] }))
+    setEd(null)
+  }
+  const remove = () => {
+    const n = used(ed.id)
+    if (n && !moveTo) return alert(`В категории ${n} операций — выберите, куда их перенести`)
+    if (!confirm(n ? `Перенести ${n} операций и удалить «${ed.name}»?` : `Удалить «${ed.name}»?`)) return
+    up((p) => ({ categories: p.categories.filter((x) => x.id !== ed.id), transactions: n ? p.transactions.map((t) => t.categoryId === ed.id ? { ...t, categoryId: moveTo } : t) : p.transactions }))
+    setEd(null)
+  }
+  return (
+    <>
+      <Header title="Категории" back="menu" ctx={ctx} right={<button className="lnk" onClick={() => open(null)}><Plus size={24} /></button>} />
+      <div className="scroll entry">
+        <div className="chips ctabs"><button className={'chip' + (type === 'expense' ? ' on' : '')} onClick={() => setType('expense')}>Расходы</button><button className={'chip' + (type === 'income' ? ' on' : '')} onClick={() => setType('income')}>Доходы</button></div>
+        <div className="cgrid4">
+          {list.map((c, i) => <button key={c.id} style={{ '--i': i }} onClick={() => open(c)}><span style={{ '--cc': c.color }}><Ico icon={c.icon} size={24} /></span>{c.name}</button>)}
+          <button style={{ '--i': list.length }} onClick={() => open(null)}><span className="nt"><Plus size={24} /></span>Новая</button>
+        </div>
+      </div>
+      {ed && (
+        <div className="sheet" onClick={() => setEd(null)}>
+          <div className="ceditor" onClick={(e) => e.stopPropagation()}>
+            <div className="cehead"><span className="sq big" style={{ '--cc': ed.color }}><Ico icon={ed.icon} size={28} /></span>
+              <input className="enote" autoFocus={!ed.id} placeholder="Название" value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} /></div>
+            <div className="lab">Цвет</div>
+            <div className="cols">{PALETTE.map((c) => <button key={c} className={ed.color === c ? 'on' : ''} style={{ background: c }} onClick={() => setEd({ ...ed, color: c })} />)}</div>
+            <div className="lab">Иконка</div>
+            <div className="icos">{ICONS.map((k) => <button key={k} className={ed.icon === k ? 'on' : ''} onClick={() => setEd({ ...ed, icon: k })} title={ICON_LABELS[k]}><Ico icon={k} size={22} /></button>)}</div>
+            {ed.id && used(ed.id) > 0 && <label className="erow2">Операции при удалении — в<select value={moveTo} onChange={(e) => setMoveTo(e.target.value)}><option value="">выберите…</option>{list.filter((c) => c.id !== ed.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+            <div className="acts">
+              <button className="ed" onClick={save}><Check size={18} /> Сохранить</button>
+              {ed.id && <button className="del" onClick={remove}><Trash2 size={18} /> Удалить</button>}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }
@@ -516,7 +586,7 @@ function Menu({ ctx }) {
     const blob = new Blob(['﻿' + toCSV(s)], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'money-ok-export.csv'; a.click()
   }
-  const items = [ [BarChart3, 'Недельный отчёт', () => setRoute('week')], [Target, 'Правило 50/30/20', () => setRoute('rule')], [CreditCard, 'Кредиты', () => setRoute('loans')], [Repeat, 'Автоплатежи', () => setRoute('recurring')], [Upload, 'Экспорт в CSV', dl], [SettingsIcon, 'Настройки', () => setRoute('settings')]]
+  const items = [ [BarChart3, 'Недельный отчёт', () => setRoute('week')], [Tag, 'Категории', () => setRoute('cats')], [Target, 'Правило 50/30/20', () => setRoute('rule')], [CreditCard, 'Кредиты', () => setRoute('loans')], [Repeat, 'Автоплатежи', () => setRoute('recurring')], [Upload, 'Экспорт в CSV', dl], [SettingsIcon, 'Настройки', () => setRoute('settings')]]
   return (
     <>
       <Header title="Меню" ctx={ctx} />

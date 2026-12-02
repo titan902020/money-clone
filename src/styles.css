@@ -217,3 +217,29 @@ html{-webkit-text-size-adjust:100%}input,select{font-size:16px}
 .rview>div{width:100%;max-height:100%;display:flex;flex-direction:column;gap:10px}
 .rview img{width:100%;max-height:70dvh;object-fit:contain;border-radius:12px;background:#fff}
 .rview p{color:#ccc;text-align:center}.rview .acts{display:flex;gap:8px}
+/* ===== Edit screen + category manager ===== */
+.ecard{background:var(--card);border-radius:16px;margin:10px 12px 0;padding:12px;animation:rise .4s var(--spring,ease-out) both}
+.edit .lab,.ceditor .lab{color:var(--sub);font-size:12px;margin:0 0 8px}
+.sq{width:38px;height:38px;border-radius:11px;background:var(--cc,#3a3c40);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sq.big{width:56px;height:56px;border-radius:16px}
+.ehero{display:flex;align-items:center;gap:12px;padding:14px}
+.ehero .eh{flex:1;min-width:0}.ehero small{color:var(--sub);font-size:12px}.ehero em{font-style:normal;color:var(--sub);font-size:15px;align-self:flex-end;margin-bottom:8px}
+.eamt{width:100%;background:none;border:0;outline:0;font:inherit;font-size:34px;font-weight:300;letter-spacing:-.5px;color:var(--exp);padding:0}.eamt.income{color:var(--inc)}.eamt.transfer{color:#5aa9ff}
+.ecat{display:flex;align-items:center;gap:12px;width:100%;color:var(--text);font-size:16px;text-align:left}.ecat b{flex:1;font-weight:500}.ecat svg.flip{transform:rotate(180deg)}.ecat svg{transition:transform .25s;color:var(--sub)}
+.egrid{padding:14px 0 2px!important}.egrid button.on span{outline:2px solid var(--text);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:18px;background:var(--panel);color:var(--text);font-size:14px;transition:transform .2s var(--spring,ease-out),background .2s}
+.chip.on{background:#3D9BFF;color:#fff}.chip:active{transform:scale(.94)}
+.edt{display:flex;gap:8px;flex-wrap:wrap}.edt .chip{flex:1;justify-content:center}.edt input{background:none;border:0;color:var(--text);font:inherit;font-size:14px;min-width:0;color-scheme:dark}
+:root[data-theme=light] .edt input{color-scheme:light}
+.enote{width:100%;background:var(--panel);border:0;outline:0;border-radius:10px;padding:10px 12px;color:var(--text);font:inherit;font-size:16px}
+.edit .ecard:has(.enote){padding:8px}
+.erow2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;color:var(--sub);font-size:14px}.erow2 input,.erow2 select{background:var(--panel);border:0;border-radius:10px;padding:8px 10px;color:var(--text);font:inherit;font-size:16px;max-width:55%}
+.ercpt small{display:block;color:#F0C987;font-size:13px;margin-bottom:6px}.ercpt img{width:100%;border-radius:10px;max-height:260px;object-fit:cover}
+.eacts{margin:12px 12px 24px}
+.ctabs{padding:14px 14px 0}
+.ceditor{display:flex;flex-direction:column;gap:6px}
+.cehead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.cols{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.cols button{width:30px;height:30px;border-radius:50%;transition:transform .2s}.cols button.on{outline:2px solid var(--text);outline-offset:3px;transform:scale(1.08)}
+.icos{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;max-height:190px;overflow-y:auto;margin-bottom:8px}.icos button{aspect-ratio:1;border-radius:10px;background:var(--panel);color:var(--sub);display:flex;align-items:center;justify-content:center}.icos button.on{background:var(--text);color:var(--bg)}
+.ceditor .ed{color:#5aa9ff}.ceditor .del{color:#ff6b61}
