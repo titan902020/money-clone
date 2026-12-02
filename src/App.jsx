@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Ico from './icons.jsx'
 import { Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
 import { seed } from './seed.js'
-import { pull, push, getToken, setToken, clearToken, putReceipt, getReceipt } from './sync.js'
+import { pull, push, getToken, setToken, clearToken, putReceipt, putReceiptText, getReceipt } from './sync.js'
 import { shrink, ocr } from './receipt.js'
 import { hashPw, randHex, fmt, uid, hm, evalExpr, press, periodRange, shiftAnchor, periodLabel, toCSV, startOfDay, CURRENCIES, SYM, pad } from './util.js'
 
@@ -125,7 +125,7 @@ function Entry({ ctx, type }) {
   const [sheet, setSheet] = useState(null) // 'all' | 'search'
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
-  const [rcp, setRcp] = useState(null), [scan, setScan] = useState('')
+  const [rcp, setRcp] = useState(null), [scan, setScan] = useState(''), rtxt = useRef('')
   const inp = useRef(null), pull = useRef(null)
   const bal = useMemo(() => balances(s), [s])
   const total = evalExpr(expr)
@@ -139,7 +139,7 @@ function Entry({ ctx, type }) {
     if (!total || !accSel) return
     const id = uid()
     up((p) => ({ transactions: [...p.transactions, { id, type, accountId: accSel.id, categoryId: catId, amount: total, ts: Date.now(), note: '', ...(rcp ? { receipt: true } : {}) }] }))
-    if (rcp) putReceipt(getToken(), id, rcp).catch(() => alert('Чек не загрузился, операция сохранена. Прикрепите чек позже в «Изменить».'))
+    if (rcp) putReceipt(getToken(), id, rcp).then(() => rtxt.current && putReceiptText(getToken(), id, rtxt.current)).catch(() => alert('Чек не загрузился, операция сохранена. Прикрепите чек позже в «Изменить».'))
     setExpr(''); setSheet(null); setQ(''); setRcp(null)
   }
   const addCat = () => setModal({
@@ -181,8 +181,8 @@ function Entry({ ctx, type }) {
     const f = e.target.files?.[0]; e.target.value = ''; if (!f) return
     setScan('Читаю чек…')
     try {
-      const img = await shrink(f); setRcp(img)
-      try { const r = await ocr(img); if (r.total) { setExpr(String(r.total)); setScan(`Чек: найдена сумма ${r.total}. Проверьте и выберите категорию.`) } else setScan('Чек прикреплён, сумму не нашёл: введите вручную.') }
+      const img = await shrink(f); setRcp(img); rtxt.current = ''
+      try { const r = await ocr(img); rtxt.current = r.text; if (r.total) { setExpr(String(r.total)); setScan(`Чек: найдена сумма ${r.total}. Проверьте и выберите категорию.`) } else setScan('Чек прикреплён, сумму не нашёл: введите вручную.') }
       catch { setScan('Чек прикреплён. Распознать сумму не вышло (нужен интернет): введите вручную.') }
     } catch { setScan('Не удалось открыть фото') }
   }
@@ -271,7 +271,7 @@ function Edit({ ctx }) {
     try {
       const img = await shrink(f); await putReceipt(getToken(), t.id, img); setRimg(img)
       up((p) => ({ transactions: p.transactions.map((x) => x.id === t.id ? { ...x, receipt: true } : x) })); setRmsg('Чек сохранён. Читаю сумму…')
-      try { const r = await ocr(img); setRmsg(r.total ? `Сумма на чеке: ${r.total}` : 'Сумму на чеке не нашёл'); if (r.total && +v.amount !== r.total && confirm(`На чеке ${r.total}. Подставить в сумму?`)) setV((x) => ({ ...x, amount: String(r.total) })) } catch { setRmsg('Чек сохранён. Распознать сумму не вышло') }
+      try { const r = await ocr(img); putReceiptText(getToken(), t.id, r.text).catch(() => {}); setRmsg(r.total ? `Сумма на чеке: ${r.total}` : 'Сумму на чеке не нашёл'); if (r.total && +v.amount !== r.total && confirm(`На чеке ${r.total}. Подставить в сумму?`)) setV((x) => ({ ...x, amount: String(r.total) })) } catch { setRmsg('Чек сохранён. Распознать сумму не вышло') }
     } catch { setRmsg('Не удалось сохранить чек (нужен интернет)') }
   }
   const del = () => confirm('Удалить операцию?') && (up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) })), setRoute(back))
