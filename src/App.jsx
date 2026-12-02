@@ -142,6 +142,20 @@ function Entry({ ctx, type }) {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
   const [fresh, setFresh] = useState(null), [done, setDone] = useState(0)
+  const [rst, setRst] = useState(null), [view, setView] = useState(null)
+  // Attach a photo (camera or gallery) to an existing operation: compress, upload, then OCR text.
+  const addRcp = async (t, e) => {
+    const f = e.target.files?.[0]; e.target.value = ''; if (!f) return
+    const say = (msg) => setRst({ id: t.id, msg })
+    say('Загружаю чек…')
+    try {
+      const img = await shrink(f); await putReceipt(getToken(), t.id, img)
+      up((p) => ({ transactions: p.transactions.map((x) => x.id === t.id ? { ...x, receipt: true } : x) }))
+      setView((v) => v && v.id === t.id ? { ...v, src: img } : v); say('Чек сохранён')
+      ocr(img).then((r) => putReceiptText(getToken(), t.id, r.text)).catch(() => {})
+    } catch { say('Не удалось сохранить чек (нужен интернет)') }
+  }
+  const showRcp = (t) => { setView({ id: t.id, t, src: null }); getReceipt(getToken(), t.id).then((src) => setView((v) => v && v.id === t.id ? { ...v, src } : v)).catch(() => setView((v) => v && { ...v, err: true })) }
   const [rcp, setRcp] = useState(null), [scan, setScan] = useState(''), rtxt = useRef('')
   const inp = useRef(null), pull = useRef(null)
   const bal = useMemo(() => balances(s), [s])
@@ -187,12 +201,16 @@ function Entry({ ctx, type }) {
             <div key={t.id} className={'row opr' + (t.id === fresh ? ' fresh' : '')} style={{ '--i': i }} onClick={() => (isOpen ? openEdit(t.id) : setOpen(t.id))}>
               <span className="ic" style={{ '--cc': c?.color }}><Ico icon={c?.icon} size={20} /></span>
               <div className="mid"><div>{c?.name}</div>{isOpen ? <span className="chip">{a?.name}</span> : <small>{a?.name}{t.note && <u> {t.note}</u>}</small>}
-                {isOpen && <div className="acts" onClick={(e) => e.stopPropagation()}>
-                  <button onClick={() => openEdit(t.id)} title="Изменить" className="ed"><Pencil size={22} strokeWidth={1.9} /></button>
-                  <button onClick={() => confirm('Удалить операцию?') && up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) }))} title="Удалить" className="del"><Trash2 size={22} strokeWidth={1.9} /></button>
-                </div>}
+                {isOpen && rst?.id === t.id && <small className="rst">{rst.msg}</small>}
               </div>
               <div className="rt"><b className={type}>{fmt(t.amount, a?.currency)}</b><small>{tm(t)}</small></div>
+              {isOpen && <div className="acts" onClick={(e) => e.stopPropagation()}>
+                <button className="ed" onClick={() => openEdit(t.id)}><Pencil size={18} /> Изменить</button>
+                {t.receipt
+                  ? <button className="rc" onClick={() => showRcp(t)}><ReceiptText size={18} /> Чек</button>
+                  : <label className="rc"><ReceiptText size={18} /> Чек<input type="file" accept="image/*" hidden onChange={(e) => addRcp(t, e)} /></label>}
+                <button className="del" onClick={() => confirm('Удалить операцию?') && up((p) => ({ transactions: p.transactions.filter((x) => x.id !== t.id) }))}><Trash2 size={18} /> Удалить</button>
+              </div>}
             </div>
           )
         })}
@@ -226,7 +244,7 @@ function Entry({ ctx, type }) {
           <input ref={inp} value={expr} onChange={onInput} placeholder="0" inputMode="decimal" enterKeyHint="done" />
           {expr && <button onClick={() => setExpr('')} aria-label="Очистить"><X size={20} /></button>}
         </div>
-        <div className="scanrow"><label className="scanbtn"><Camera size={18} /> Чек<input type="file" accept="image/*" capture="environment" onChange={pick} hidden /></label>{rcp && <span className="rdy"><Check size={16} /> фото прикреплено <button className="lnk" onClick={() => { setRcp(null); setScan('') }}><X size={16} /></button></span>}</div>
+        <div className="scanrow"><label className="scanbtn"><Camera size={18} /> Чек<input type="file" accept="image/*" onChange={pick} hidden /></label>{rcp && <span className="rdy"><Check size={16} /> фото прикреплено <button className="lnk" onClick={() => { setRcp(null); setScan('') }}><X size={16} /></button></span>}</div>
         {scan && <div className="amtsum">{scan}</div>}
         {remH > 0 && hour >= remH && noToday && !expr && <button className="remind" onClick={() => inp.current?.focus()}><Bell size={18} /> Сегодня ещё нет записей. Внесите траты и доходы</button>}
         {isMon && !expr && <button className="remind wk" onClick={() => ctx.setRoute('week')}><BarChart3 size={18} /> Недельный отчёт готов</button>}
@@ -250,6 +268,17 @@ function Entry({ ctx, type }) {
         {monthDays.map((k) => day(k, k === today - 864e5 ? `${word} вчера` : new Date(k).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'short' })))}
         <button className="histlink" onClick={() => ctx.setRoute('feed')}>История</button>
       </div>
+      {view && (
+        <div className="rview" onClick={() => setView(null)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            {view.src ? <img src={view.src} alt="Чек" /> : <p>{view.err ? 'Не удалось загрузить фото' : 'Загружаю…'}</p>}
+            <div className="acts">
+              <label className="rc"><Camera size={18} /> Заменить<input type="file" accept="image/*" hidden onChange={(e) => addRcp(view.t, e)} /></label>
+              <button onClick={() => setView(null)}><X size={18} /> Закрыть</button>
+            </div>
+          </div>
+        </div>
+      )}
       {done > 0 && <div key={done} className="saved"><Check size={34} strokeWidth={2.6} /></div>}
       {sheet && (
         <div className="sheet" onClick={() => setSheet(null)}>
@@ -319,7 +348,7 @@ function Edit({ ctx }) {
           <label className="frow">Время<input type="time" value={v.time} onChange={set('time')} /></label>
           <label className="frow">Заметка<input value={v.note} onChange={set('note')} /></label>
         </div>
-        {!isX && <div className="grp rcpt"><label className="scanbtn wide"><Camera size={18} /> {t.receipt ? 'Заменить чек' : 'Прикрепить чек'}<input type="file" accept="image/*" capture="environment" onChange={attach} hidden /></label>{rmsg && <small>{rmsg}</small>}{rimg && <a href={rimg} target="_blank" rel="noreferrer"><img src={rimg} alt="Чек" /></a>}</div>}
+        {!isX && <div className="grp rcpt"><label className="scanbtn wide"><Camera size={18} /> {t.receipt ? 'Заменить чек' : 'Прикрепить чек'}<input type="file" accept="image/*" onChange={attach} hidden /></label>{rmsg && <small>{rmsg}</small>}{rimg && <a href={rimg} target="_blank" rel="noreferrer"><img src={rimg} alt="Чек" /></a>}</div>}
         <div className="grp"><button className="delbtn" onClick={del}>Удалить {isX ? 'перевод' : t.type === 'income' ? 'доход' : 'расход'}…</button></div>
       </div>
     </>
