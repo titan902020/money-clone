@@ -936,7 +936,7 @@ export default function App() {
   ) : (
     <Gate title="Подключение хранилища">
       <p className="hint">Вставьте токен доступа GitHub к приватному репозиторию money-clone-data. Он хранится только в этом браузере.</p>
-      <form onSubmit={(e) => { e.preventDefault(); const t = f.token.trim(); if (t) { setToken(t); setPhase('boot'); connect(t) } }}>
+      <form onSubmit={(e) => { e.preventDefault(); const t = f.token.trim(); if (t) { unlocked.current = true; setToken(t); setPhase('boot'); connect(t) } }}>
         <input className="gin" type="password" placeholder="github_pat_…" autoComplete="off" value={f.token} onChange={set('token')} />
         {err && <p className="gerr">{err}</p>}
         <button className="primary wide">Подключить</button>
