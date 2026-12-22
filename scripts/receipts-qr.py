@@ -41,7 +41,7 @@ for f in sorted(qr):
         if c and abs(c[0]['ts'] - rc['ts']) < 36 * 3600 * 1000: row['tx'] = c[0]; used.add(c[0]['id'])
     rows.append(row)
 import hashlib
-CATS = [('DACIA', 'c0'), ('IMENSITATE', 'c0'), ('MOLDRETAIL', 'c0'), ('CAROLINA', 'c0'), ('ALKOUSA', 'imp-lunch'), ('PROANGRO', 'imp-coffee'), ('VOLTA', 'c6')]
+CATS = [('DACIA', 'c0'), ('IMENSITATE', 'c0'), ('MOLDRETAIL', 'c0'), ('CAROLINA', 'c0'), ('ALKOUSA', 'imp-lunch'), ('PROANGRO', 'imp-coffee'), ('VOLTA', 'c6'), ('MAROVI', 'c3')]
 have = {t['id'] for t in data['transactions']}; seen = set()
 if CREATE:
     for r in rows:
