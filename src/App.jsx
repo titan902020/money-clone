@@ -77,6 +77,7 @@ function Main({ s, setS, sync, onLogout, onDisconnect }) {
       {route === 'feed' && <Feed ctx={ctx} />}
       {route === 'edit' && <Edit ctx={ctx} />}
       {route === 'cats' && <Cats ctx={ctx} />}
+      {route === 'bulk' && <Bulk ctx={ctx} />}
       {route === 'loans' && <Loans ctx={ctx} />}
       {route === 'recurring' && <Recurring ctx={ctx} />}
       {route === 'settings' && <Settings ctx={ctx} />}
@@ -374,6 +375,92 @@ function Edit({ ctx }) {
   )
 }
 
+function Bulk({ ctx }) {
+  const { s, up } = ctx
+  const [items, setItems] = useState([]), [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [saving, setSaving] = useState(false)
+  const patch = (i, o) => setItems((a) => a.map((x, k) => k === i ? { ...x, ...o } : x))
+  const taken = new Set(items.map((x) => x.pick).filter(Boolean))
+  const free = (t) => t.type !== 'transfer' && !t.receipt
+  const guess = (total, text, mod) => {
+    const c = s.transactions.filter((t) => free(t) && Math.abs(t.amount - total) < 0.011)
+    if (!c.length) return { cand: [], pick: null }
+    const m = text.match(/(\d{2})[./-](\d{2})[./-](\d{2,4})/)
+    let ref = mod; if (m) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; const d = new Date(y, +m[2] - 1, +m[1]).getTime(); if (d > 0) ref = d }
+    c.sort((a, b) => Math.abs(a.ts - ref) - Math.abs(b.ts - ref))
+    return { cand: c.map((t) => t.id), pick: c.length === 1 || m ? c[0].id : null }
+  }
+  const choose = async (e) => {
+    const files = [...(e.target.files || [])]; e.target.value = ''; if (!files.length) return
+    const base = items.length, add = files.map((f) => ({ name: f.name, mod: f.lastModified, st: 'wait' }))
+    setItems((a) => [...a, ...add]); setBusy(true); setMsg('')
+    for (let i = 0; i < files.length; i++) {
+      const k = base + i
+      patch(k, { st: 'read' })
+      try {
+        const img = await shrink(files[i]); let r = { text: '', total: 0 }
+        try { r = await ocr(img) } catch { patch(k, { img, st: 'noocr' }); continue }
+        patch(k, { img, text: r.text, total: r.total, st: 'done' })
+      } catch { patch(k, { st: 'bad' }) }
+    }
+    setBusy(false)
+  }
+  // match after reading, once per item, avoiding operations already taken by another photo
+  useEffect(() => {
+    const used = new Set(items.map((x) => x.pick).filter(Boolean)); let ch = false
+    const next = items.map((x) => {
+      if (x.st !== 'done' || x.matched) return x
+      const g = guess(x.total, x.text || '', x.mod); const pick = g.pick && !used.has(g.pick) ? g.pick : null
+      if (pick) used.add(pick); ch = true
+      return { ...x, matched: true, cand: g.cand, pick }
+    })
+    if (ch) setItems(next)
+  }, [items])
+  const ready = items.filter((x) => x.pick)
+  const attach = async () => {
+    setSaving(true); let ok = 0
+    for (let i = 0; i < items.length; i++) {
+      const x = items[i]; if (!x.pick || x.saved) continue
+      try {
+        await putReceipt(getToken(), x.pick, x.img); putReceiptText(getToken(), x.pick, x.text || '').catch(() => {})
+        up((p) => ({ transactions: p.transactions.map((t) => t.id === x.pick ? { ...t, receipt: true } : t) })); patch(i, { saved: true }); ok++
+      } catch { patch(i, { err: true }) }
+    }
+    setSaving(false); setMsg(`Прикреплено: ${ok}`)
+  }
+  const label = (id) => { const t = s.transactions.find((z) => z.id === id); if (!t) return ''; const c = s.categories.find((z) => z.id === t.categoryId); const d = new Date(t.ts); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} · ${c?.name || ''} · ${t.amount}` }
+  const stText = (x) => x.saved ? 'Прикреплён' : x.st === 'wait' ? 'В очереди' : x.st === 'read' ? 'Читаю…' : x.st === 'bad' ? 'Не открылось' : x.st === 'noocr' ? 'Нет сети для распознавания' : !x.total ? 'Сумму не нашёл' : !x.cand?.length ? `Сумма ${x.total}: операции нет` : ''
+  const nDone = items.filter((x) => x.st !== 'wait' && x.st !== 'read').length
+  return (
+    <>
+      <Header title="Чеки пачкой" back="menu" ctx={ctx} />
+      <div className="scroll entry">
+        <div className="ecard">
+          <label className="bulkpick"><Upload size={22} /><b>Выбрать фото чеков</b><small>Можно сразу много. Сумму читаю на устройстве, подбираю операцию по сумме и дате.</small>
+            <input type="file" accept="image/*" multiple onChange={choose} disabled={busy || saving} /></label>
+        </div>
+        {items.length > 0 && <div className="ecard bulkhead">
+          <div><b>{nDone} из {items.length}</b><small> прочитано · найдено {ready.length}</small></div>
+          <div className="bar"><i style={{ width: `${items.length ? (nDone / items.length) * 100 : 0}%` }} /></div>
+          <button className="bulkgo" disabled={busy || saving || !ready.filter((x) => !x.saved).length} onClick={attach}>{saving ? 'Прикрепляю…' : `Прикрепить ${ready.filter((x) => !x.saved).length}`}</button>
+          {msg && <small>{msg}</small>}
+        </div>}
+        <div className="ecard bulklist">
+          {items.map((x, i) => <div key={i} className={'brow' + (x.saved ? ' ok' : '')} style={{ '--i': Math.min(i, 12) }}>
+            {x.img ? <img src={x.img} alt="" /> : <span className="bph"><Camera size={18} /></span>}
+            <div className="bmid"><b>{x.total ? `${x.total}` : x.name}</b>
+              {x.cand?.length ? <select value={x.pick || ''} disabled={x.saved} onChange={(e) => patch(i, { pick: e.target.value || null })}>
+                <option value="">Не прикреплять</option>
+                {x.cand.map((id) => <option key={id} value={id} disabled={taken.has(id) && x.pick !== id}>{label(id)}</option>)}
+              </select> : <small>{stText(x)}</small>}
+            </div>
+            <span className="bst">{x.saved ? <Check size={18} /> : x.st === 'read' ? '…' : ''}</span>
+          </div>)}
+        </div>
+      </div>
+    </>
+  )
+}
+
 function Cats({ ctx }) {
   const { s, up } = ctx
   const [type, setType] = useState('expense'), [ed, setEd] = useState(null), [moveTo, setMoveTo] = useState('')
@@ -585,7 +672,7 @@ function Menu({ ctx }) {
     const blob = new Blob(['﻿' + toCSV(s)], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'money-ok-export.csv'; a.click()
   }
-  const items = [ [BarChart3, 'Недельный отчёт', () => setRoute('week')], [Tag, 'Категории', () => setRoute('cats')], [Target, 'Правило 50/30/20', () => setRoute('rule')], [CreditCard, 'Кредиты', () => setRoute('loans')], [Repeat, 'Автоплатежи', () => setRoute('recurring')], [Upload, 'Экспорт в CSV', dl], [SettingsIcon, 'Настройки', () => setRoute('settings')]]
+  const items = [ [BarChart3, 'Недельный отчёт', () => setRoute('week')], [Tag, 'Категории', () => setRoute('cats')], [Camera, 'Чеки пачкой', () => setRoute('bulk')], [Target, 'Правило 50/30/20', () => setRoute('rule')], [CreditCard, 'Кредиты', () => setRoute('loans')], [Repeat, 'Автоплатежи', () => setRoute('recurring')], [Upload, 'Экспорт в CSV', dl], [SettingsIcon, 'Настройки', () => setRoute('settings')]]
   return (
     <>
       <Header title="Меню" ctx={ctx} />
