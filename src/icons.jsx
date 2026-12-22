@@ -1,14 +1,14 @@
-import { Carrot, Shirt, Fuel, Coffee, Umbrella, Car, House, Pill, Bus, Briefcase, Laptop, Gift, Star, Dumbbell, Hospital, Utensils, BookOpen, Coins, ShoppingCart, CreditCard, Wallet, Tag,
+import { Carrot, Shirt, Fuel, Coffee, Umbrella, Car, House, Pill, Bus, Briefcase, Laptop, Gift, Star, Dumbbell, Hospital, Utensils, Wine, BookOpen, Coins, ShoppingCart, CreditCard, Wallet, Tag,
   Send, Smartphone, ArrowDownToLine, Repeat, ReceiptText, Landmark, Package, Banknote, ShoppingBag, Plane, Baby, PawPrint, Gamepad2, Music, Film, Wifi, Zap, Droplet, GraduationCap, Heart, Scissors, Wrench, PiggyBank } from 'lucide-react'
 
 // Category icons are stored as emoji keys in data.json; the UI always draws the Lucide icon.
 const MAP = { '🥦': Carrot, '👖': Shirt, '⛽': Fuel, '☕': Coffee, '🏖': Umbrella, '🚗': Car, '🏠': House, '💊': Pill, '🚌': Bus, '💼': Briefcase,
-  '🧑‍💻': Laptop, '🎁': Gift, '⭐': Star, '🏋': Dumbbell, '🏥': Hospital, '🍴': Utensils, '📚': BookOpen, '💰': Coins, '🛒': ShoppingCart, '💳': CreditCard,
+  '🧑‍💻': Laptop, '🎁': Gift, '⭐': Star, '🏋': Dumbbell, '🏥': Hospital, '🍴': Utensils, '🍷': Wine, '📚': BookOpen, '💰': Coins, '🛒': ShoppingCart, '💳': CreditCard,
   '👛': Wallet, '💸': Send, '📱': Smartphone, '📥': ArrowDownToLine, '🔁': Repeat, '🧾': ReceiptText, '🏦': Landmark, '📦': Package, '💵': Banknote, '🛍': ShoppingBag,
   '✈': Plane, '👶': Baby, '🐾': PawPrint, '🎮': Gamepad2, '🎵': Music, '🎬': Film, '📶': Wifi, '⚡': Zap, '💧': Droplet, '🎓': GraduationCap, '❤': Heart, '✂': Scissors, '🔧': Wrench, '🐷': PiggyBank }
 
 // Choices for the "new category" picker: key → Russian label.
-const NAMES = { '🛒': 'Покупки', '🥦': 'Продукты', '🍴': 'Еда', '☕': 'Кафе', '🚗': 'Машина', '⛽': 'Топливо', '🚌': 'Транспорт', '🏠': 'Дом', '⚡': 'Коммуналка', '📱': 'Связь',
+const NAMES = { '🛒': 'Покупки', '🥦': 'Продукты', '🍴': 'Еда', '🍷': 'Бар', '☕': 'Кафе', '🚗': 'Машина', '⛽': 'Топливо', '🚌': 'Транспорт', '🏠': 'Дом', '⚡': 'Коммуналка', '📱': 'Связь',
   '📶': 'Интернет', '💊': 'Аптека', '🏥': 'Здоровье', '🏋': 'Спорт', '👖': 'Одежда', '🛍': 'Шопинг', '🎁': 'Подарки', '✈': 'Путешествия', '🏖': 'Отдых', '🎬': 'Кино',
   '🎮': 'Игры', '🎵': 'Музыка', '📚': 'Книги', '🎓': 'Учёба', '👶': 'Дети', '🐾': 'Питомцы', '✂': 'Красота', '🔧': 'Ремонт', '🔁': 'Подписки', '🧾': 'Налоги',
   '💸': 'Переводы', '📥': 'Входящие', '💼': 'Зарплата', '🧑‍💻': 'Фриланс', '🏦': 'Банк', '💵': 'Наличные', '💰': 'Деньги', '🐷': 'Накопления', '❤': 'Благотворительность', '📦': 'Прочее' }
