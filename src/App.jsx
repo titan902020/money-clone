@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Ico, { ICONS, ICON_LABELS } from './icons.jsx'
 import { loadVault, openVault } from './vault.js'
-import { Tag, Copy, CalendarDays, Clock, Pencil, Trash2, Sun, X, Camera, Check, Bell, LayoutGrid, Sparkles, Target, CreditCard, Repeat, Upload, Settings as SettingsIcon, Cloud, CloudOff, Lock, Moon, Unplug, RotateCcw, PiggyBank, Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
+import { FileText, Tag, Copy, CalendarDays, Clock, Pencil, Trash2, Sun, X, Camera, Check, Bell, LayoutGrid, Sparkles, Target, CreditCard, Repeat, Upload, Settings as SettingsIcon, Cloud, CloudOff, Lock, Moon, Unplug, RotateCcw, PiggyBank, Search, SlidersHorizontal, Plus, ChevronDown, ArrowLeftRight, ArrowDownRight, ArrowUpRight, Landmark, ReceiptText, Menu as MenuIcon, ChevronRight, ChevronLeft, BarChart3, PieChart } from 'lucide-react'
 import { seed } from './seed.js'
-import { pull, push, getToken, setToken, clearToken, putReceipt, putReceiptText, getReceipt } from './sync.js'
+import { pull, push, getToken, setToken, clearToken, putReceipt, putReceiptText, getReceipt, listReports, putReport, getReport, delReport } from './sync.js'
 import { shrink, ocr } from './receipt.js'
 import { hashPw, randHex, fmt, uid, hm, evalExpr, press, periodRange, shiftAnchor, periodLabel, toCSV, startOfDay, CURRENCIES, SYM, pad } from './util.js'
 
@@ -78,6 +78,7 @@ function Main({ s, setS, sync, onLogout, onDisconnect }) {
       {route === 'edit' && <Edit ctx={ctx} />}
       {route === 'cats' && <Cats ctx={ctx} />}
       {route === 'bulk' && <Bulk ctx={ctx} />}
+      {route === 'reports' && <Reports ctx={ctx} />}
       {route === 'loans' && <Loans ctx={ctx} />}
       {route === 'recurring' && <Recurring ctx={ctx} />}
       {route === 'settings' && <Settings ctx={ctx} />}
@@ -461,6 +462,40 @@ function Bulk({ ctx }) {
   )
 }
 
+function Reports({ ctx }) {
+  const [list, setList] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const load = () => listReports(getToken()).then((l) => setList(l.sort((a, b) => b.name.localeCompare(a.name)))).catch(() => { setList([]); setErr('Не удалось загрузить список (нужен интернет)') })
+  useEffect(() => { load() }, [])
+  const openIt = async (n) => {
+    const w = window.open('', '_blank')
+    try { const u = await getReport(getToken(), n); if (w) w.location.href = u; else location.href = u } catch { w?.close(); setErr('Не удалось открыть файл') }
+  }
+  const add = async (e) => {
+    const fs = [...(e.target.files || [])]; e.target.value = ''; if (!fs.length) return
+    setBusy(true); setErr('')
+    try { for (const f of fs) await putReport(getToken(), f); await load() } catch { setErr('Не удалось загрузить файл (нужен интернет)') }
+    setBusy(false)
+  }
+  const rm = async (n) => { if (!confirm(`Удалить «${n}»?`)) return; try { await delReport(getToken(), n); load() } catch { setErr('Не удалось удалить') } }
+  return (
+    <>
+      <Header title="Отчёты" back="menu" ctx={ctx} right={<label className="lnk"><Plus size={24} /><input type="file" accept="application/pdf" multiple hidden onChange={add} disabled={busy} /></label>} />
+      <div className="scroll entry">
+        {err && <div className="ecard"><small>{err}</small></div>}
+        {busy && <div className="ecard"><small>Загружаю…</small></div>}
+        {list && !list.length && !err && <div className="ecard rempty"><FileText size={28} /><b>Пока нет отчётов</b><small>Нажми «+», чтобы загрузить PDF</small></div>}
+        {list?.length > 0 && <div className="ecard bulklist">
+          {list.map((f, i) => <div key={f.name} className="brow" style={{ '--i': Math.min(i, 12) }}>
+            <button className="rfile" onClick={() => openIt(f.name)}><span className="sq" style={{ '--cc': '#ff6b61' }}><FileText size={20} /></span>
+              <span className="bmid"><b>{f.name.replace(/\.pdf$/i, '').replace(/_/g, ' ')}</b><small>{Math.max(1, Math.round(f.size / 1024))} КБ</small></span></button>
+            <button className="lnk" onClick={() => rm(f.name)} aria-label="Удалить"><Trash2 size={18} /></button>
+          </div>)}
+        </div>}
+      </div>
+    </>
+  )
+}
+
 function Cats({ ctx }) {
   const { s, up } = ctx
   const [type, setType] = useState('expense'), [ed, setEd] = useState(null), [moveTo, setMoveTo] = useState('')
@@ -672,7 +707,7 @@ function Menu({ ctx }) {
     const blob = new Blob(['﻿' + toCSV(s)], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'money-ok-export.csv'; a.click()
   }
-  const items = [ [BarChart3, 'Недельный отчёт', () => setRoute('week')], [Tag, 'Категории', () => setRoute('cats')], [Camera, 'Чеки пачкой', () => setRoute('bulk')], [Target, 'Правило 50/30/20', () => setRoute('rule')], [CreditCard, 'Кредиты', () => setRoute('loans')], [Repeat, 'Автоплатежи', () => setRoute('recurring')], [Upload, 'Экспорт в CSV', dl], [SettingsIcon, 'Настройки', () => setRoute('settings')]]
+  const items = [ [BarChart3, 'Недельный отчёт', () => setRoute('week')], [Tag, 'Категории', () => setRoute('cats')], [Camera, 'Чеки пачкой', () => setRoute('bulk')], [FileText, 'Отчёты', () => setRoute('reports')], [Target, 'Правило 50/30/20', () => setRoute('rule')], [CreditCard, 'Кредиты', () => setRoute('loans')], [Repeat, 'Автоплатежи', () => setRoute('recurring')], [Upload, 'Экспорт в CSV', dl], [SettingsIcon, 'Настройки', () => setRoute('settings')]]
   return (
     <>
       <Header title="Меню" ctx={ctx} />

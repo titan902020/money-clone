@@ -40,3 +40,28 @@ export async function getReceipt(token, id) {
   if (!r.ok) throw fail(r)
   return URL.createObjectURL(await r.blob())
 }
+
+// Reports (PDF files): reports/<name>.pdf in the same private repo.
+const pbase = `https://api.github.com/repos/${REPO}/contents/reports`
+const purl = (n) => `${pbase}/${encodeURIComponent(n)}`
+export async function listReports(token) {
+  const r = await fetch(pbase + '?t=' + Date.now(), { headers: hdr(token), cache: 'no-store' })
+  if (r.status === 404) return []
+  if (!r.ok) throw fail(r)
+  return (await r.json()).filter((f) => /\.pdf$/i.test(f.name)).map((f) => ({ name: f.name, size: f.size }))
+}
+export async function putReport(token, file) {
+  const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(file) })
+  await putFile(token, purl(file.name), b64)
+}
+export async function getReport(token, name) {
+  const r = await fetch(purl(name) + '?t=' + Date.now(), { headers: { ...hdr(token), Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' })
+  if (!r.ok) throw fail(r)
+  return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'application/pdf' }))
+}
+export async function delReport(token, name) {
+  const g = await fetch(purl(name) + '?t=' + Date.now(), { headers: hdr(token), cache: 'no-store' })
+  if (!g.ok) throw fail(g)
+  const r = await fetch(purl(name), { method: 'DELETE', headers: hdr(token), body: JSON.stringify({ message: 'delete report', sha: (await g.json()).sha }) })
+  if (!r.ok) throw fail(r)
+}
